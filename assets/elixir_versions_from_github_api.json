@@ -1,5 +1,25 @@
 [
     {
+        "name": "v1.21.0-rc.0",
+        "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/v1.21.0-rc.0",
+        "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/v1.21.0-rc.0",
+        "commit": {
+            "sha": "81a9e093662e21d5b8a7addf4f7a2764a5baaa90",
+            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/81a9e093662e21d5b8a7addf4f7a2764a5baaa90"
+        },
+        "node_id": "MDM6UmVmMTIzNDcxNDpyZWZzL3RhZ3MvdjEuMjEuMC1yYy4w"
+    },
+    {
+        "name": "v1.21-latest",
+        "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/v1.21-latest",
+        "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/v1.21-latest",
+        "commit": {
+            "sha": "5ad0d012ce15c8426300bbecbf17d34f6cfecbdd",
+            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/5ad0d012ce15c8426300bbecbf17d34f6cfecbdd"
+        },
+        "node_id": "MDM6UmVmMTIzNDcxNDpyZWZzL3RhZ3MvdjEuMjEtbGF0ZXN0"
+    },
+    {
         "name": "v1.20.5",
         "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/v1.20.5",
         "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/v1.20.5",
@@ -134,8 +154,8 @@
         "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/v1.20-latest",
         "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/v1.20-latest",
         "commit": {
-            "sha": "4a28692668bef879029291b7ff329a84a1f933bb",
-            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/4a28692668bef879029291b7ff329a84a1f933bb"
+            "sha": "baa66f9ab15d19d1937c541d12eb0e81542acba9",
+            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/baa66f9ab15d19d1937c541d12eb0e81542acba9"
         },
         "node_id": "MDM6UmVmMTIzNDcxNDpyZWZzL3RhZ3MvdjEuMjAtbGF0ZXN0"
     },
@@ -254,8 +274,8 @@
         "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/v1.19-latest",
         "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/v1.19-latest",
         "commit": {
-            "sha": "f1657a626c683a9ea416c1f63f449022c486a09c",
-            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/f1657a626c683a9ea416c1f63f449022c486a09c"
+            "sha": "2c30c92d547a5e4b30dbc0b518dd420c51902f76",
+            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/2c30c92d547a5e4b30dbc0b518dd420c51902f76"
         },
         "node_id": "MDM6UmVmMTIzNDcxNDpyZWZzL3RhZ3MvdjEuMTktbGF0ZXN0"
     },
@@ -344,8 +364,8 @@
         "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/v1.18-latest",
         "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/v1.18-latest",
         "commit": {
-            "sha": "2243c949dc3da804f8e3c8d9af6ec603854919bd",
-            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/2243c949dc3da804f8e3c8d9af6ec603854919bd"
+            "sha": "826e338c0f20a33e259f3e9022fca80daee3103a",
+            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/826e338c0f20a33e259f3e9022fca80daee3103a"
         },
         "node_id": "MDM6UmVmMTIzNDcxNDpyZWZzL3RhZ3MvdjEuMTgtbGF0ZXN0"
     },
@@ -1974,8 +1994,8 @@
         "zipball_url": "https://api.github.com/repos/elixir-lang/elixir/zipball/refs/tags/main-latest",
         "tarball_url": "https://api.github.com/repos/elixir-lang/elixir/tarball/refs/tags/main-latest",
         "commit": {
-            "sha": "bcb56c3ce11a014854c47e6c01277f8b722915e8",
-            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/bcb56c3ce11a014854c47e6c01277f8b722915e8"
+            "sha": "370726864eece04fb7f20944f8d9f1ada7dc17b4",
+            "url": "https://api.github.com/repos/elixir-lang/elixir/commits/370726864eece04fb7f20944f8d9f1ada7dc17b4"
         },
         "node_id": "MDM6UmVmMTIzNDcxNDpyZWZzL3RhZ3MvbWFpbi1sYXRlc3Q="
     }
