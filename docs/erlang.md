@@ -36,7 +36,7 @@ brew install autoconf libxslt fop wxwidgets openssl
 
 The package names differ between distributions, so check the vfox-erlang documentation for your system.
 
-On Linux and macOS, keep spaces out of the vfox home. Erlang/OTP's `configure` step does not quote paths, so a space in the path makes its source build fail. On Windows the official installer does not build anything, so the `configure` rule does not apply there.
+On Linux and macOS, keep spaces out of the SDK installation path (`storage.sdkPath` if configured, otherwise `<VFOX_HOME>/cache`). Erlang/OTP's `configure` step does not quote paths, so a space in the path makes its source build fail. On Windows the official installer does not build anything, so the `configure` rule does not apply there.
 
 ## Choose a compatible version
 
@@ -57,7 +57,7 @@ The OTP number in an Elixir name (`-otp-26`, `-elixir-otp-26`) must match the Er
 A source build needs an `erlc`. The plugin looks in this order and uses the first match:
 
 1. `erlc` on `PATH`. This includes the Erlang/OTP that `vfox use -g` put on `PATH`, and any other `erlc` on `PATH`.
-2. vfox's own Erlang cache: `erlc` inside `<VFOX_HOME>/cache/erlang`, searched up to six directories deep. `vfox install erlang@26.2.3` stores Erlang/OTP there. A source build keeps its `erlc` in `release/bin`, which is taken first; then `bin` and `lib/erlang/bin`, where a prebuilt install keeps it. OTP's `bootstrap` directory is never used, because its Erlang/OTP has no `make` module. `<VFOX_HOME>` is vfox's home directory.
+2. Erlang/OTP alongside the Elixir install in the same vfox SDK storage root: `erlc` inside `<storage.sdkPath>/erlang` if configured, otherwise `<VFOX_HOME>/cache/erlang`, searched up to six directories deep. `vfox install erlang@26.2.3` stores Erlang/OTP there. A source build keeps its `erlc` in `release/bin`, which is taken first; then `bin` and `lib/erlang/bin`, where a prebuilt install keeps it. OTP's `bootstrap` directory is never used, because its Erlang/OTP has no `make` module. `<VFOX_HOME>` is vfox's home directory.
 3. mise's Erlang/OTP installs: `$MISE_DATA_DIR/installs/erlang`, or `~/.local/share/mise/installs/erlang` when `MISE_DATA_DIR` is not set, searched up to six directories deep.
 
 The directory of the `erlc` that was found is put first on `PATH` while `make` runs. If none is found, the install stops with an error, see [troubleshooting.md](troubleshooting.md).

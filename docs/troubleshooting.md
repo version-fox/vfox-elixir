@@ -8,7 +8,7 @@ Each heading below is the start of a message. Some messages end with a detail, s
 
 ### `Erlang/OTP was not found, and Elixir is compiled with it`
 
-A source build (Linux or macOS) found no `erlc`: not on `PATH`, not in vfox's Erlang cache, and not in mise's installs. Install Erlang/OTP with `vfox install erlang@26.2.3`, then `vfox use -g erlang@26.2.3`, or put `erlc` on `PATH`. Check with `which erlc`. The search order is in [erlang.md](erlang.md).
+A source build (Linux or macOS) found no `erlc`: not on `PATH`, not in the Erlang directory of the same vfox SDK storage root (`storage.sdkPath` if configured, otherwise `<VFOX_HOME>/cache`), and not in mise's installs. Install Erlang/OTP with `vfox install erlang@26.2.3`, then `vfox use -g erlang@26.2.3`, or put `erlc` on `PATH`. Check with `which erlc`. The search order is in [erlang.md](erlang.md).
 
 A prebuilt install from hex does not look for `erlc`, see [mirror.md](mirror.md).
 
@@ -46,7 +46,7 @@ If vfox still lists the version after the failure, run `vfox uninstall elixir@<v
 
 ### `Elixir's source build cannot run in <path>: Elixir's Makefile does not quote its directory, ...`
 
-A source build on Linux and macOS stops before `make` when the vfox home (`VFOX_HOME`) has a space, a quote or another character that the shell reads. The message names the path. Keep those characters out of the vfox home and install again. See [A path with spaces or other shell characters fails](#a-path-with-spaces-or-other-shell-characters-fails).
+A source build on Linux and macOS stops before `make` when the actual SDK install path has a space, a quote or another character that the shell reads. The message names the path. Keep those characters out of `storage.sdkPath` if configured, otherwise `VFOX_HOME`, and install again. See [A path with spaces or other shell characters fails](#a-path-with-spaces-or-other-shell-characters-fails).
 
 ### `Elixir installer failed: the installer stopped with an error`
 
@@ -132,7 +132,7 @@ The OTP number in the name must match the Erlang/OTP that runs Elixir. `1.16.2-o
 
 ### A path with spaces or other shell characters fails
 
-A source build of Elixir on Linux and macOS stops before `make` when the vfox home (`VFOX_HOME`) has a space, a quote or another character that the shell reads, such as `$`, `;`, `&`, `(` or `*`. The error names the path. Elixir's Makefile puts the directory into a command without quotes, so `make` cannot build there. Keep those characters out of the vfox home and install again. A prebuilt build (`VFOX_ELIXIR_MIRROR=hex`) runs no `make`, so this does not apply to it. Erlang/OTP's source build has the same limit, because its `configure` step does not quote paths: on Linux and macOS, keep spaces out of the vfox home when you build Erlang/OTP from source, see [erlang.md](erlang.md).
+A source build of Elixir on Linux and macOS stops before `make` when the actual SDK install path has a space, a quote or another character that the shell reads, such as `$`, `;`, `&`, `(` or `*`. The error names the path. Elixir's Makefile puts the directory into a command without quotes, so `make` cannot build there. Keep those characters out of `storage.sdkPath` if configured, otherwise `VFOX_HOME`, and install again. A prebuilt build (`VFOX_ELIXIR_MIRROR=hex`) runs no `make`, so this does not apply to it. Erlang/OTP's source build has the same limit, because its `configure` step does not quote paths: on Linux and macOS, keep spaces out of the actual SDK install path when you build Erlang/OTP from source, see [erlang.md](erlang.md).
 
 ### `vfox link --detect` does not find the Elixir installation
 
@@ -142,7 +142,7 @@ A source build of Elixir on Linux and macOS stops before `make` when the vfox ho
 
 ### The version list is out of date
 
-`vfox search` keeps each result for 12 hours, in `<VFOX_HOME>/plugin/elixir/.available.cache`. Each argument has its own entry: no argument for the releases, `hex` for the hex.pm builds. To refresh it, delete that file. To turn the cache off for all plugins, run `vfox config cache.availableHookDuration 0s`.
+`vfox search elixir` caches the release list for 12 hours by default in `<VFOX_HOME>/plugin/elixir/.available.cache`. To refresh it, delete that file. Since vfox 1.1.1, `vfox search elixir hex` queries the hex.pm index on each call and is not cached; if that list seems stale, check the source and network. In vfox 1.1.0 and earlier, each argument list has its own cache entry, including `hex`, so deleting the file refreshes both. To turn the cache off for all plugins, run `vfox config cache.availableHookDuration 0s`.
 
 ## Network
 

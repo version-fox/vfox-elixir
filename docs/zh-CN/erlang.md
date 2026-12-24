@@ -36,7 +36,7 @@ brew install autoconf libxslt fop wxwidgets openssl
 
 不同发行版的包名不同，请以 vfox-erlang 的文档为准。
 
-在 Linux 和 macOS 上，请让 vfox 主目录的路径不含空格。Erlang/OTP 的 `configure` 步骤不会给路径加引号，路径中有空格时源码构建会失败。Windows 上的官方安装器不做编译，因此上面 `configure` 的规则不适用于 Windows。
+在 Linux 和 macOS 上，请让 SDK 安装路径不含空格（已配置 `storage.sdkPath` 时使用它，否则为 `<VFOX_HOME>/cache`）。Erlang/OTP 的 `configure` 步骤不会给路径加引号，路径中有空格时源码构建会失败。Windows 上的官方安装器不做编译，因此上面 `configure` 的规则不适用于 Windows。
 
 ## 选择兼容的版本
 
@@ -57,7 +57,7 @@ Elixir 名字中的 OTP 编号（`-otp-26`、`-elixir-otp-26`）必须与你运�
 源码构建需要一个 `erlc`。插件按以下顺序查找，使用第一个找到的：
 
 1. `PATH` 上的 `erlc`。这包括 `vfox use -g` 放到 `PATH` 上的 Erlang/OTP，以及 `PATH` 上其他的 `erlc`。
-2. vfox 自己的 Erlang 缓存：`<VFOX_HOME>/cache/erlang` 下的 `erlc`，最多查找六层目录。`vfox install erlang@26.2.3` 把 Erlang/OTP 装在这里。源码构建的 `erlc` 在 `release/bin` 中，优先使用；然后是 `bin` 和 `lib/erlang/bin`，预编译安装把它放在那里。OTP 的 `bootstrap` 目录从不使用，因为它的 Erlang/OTP 没有 `make` 模块。`<VFOX_HOME>` 是 vfox 的主目录。
+2. 与 Elixir 位于同一个 vfox SDK 安装根目录的 Erlang/OTP：已配置 `storage.sdkPath` 时查找 `<storage.sdkPath>/erlang`，否则查找 `<VFOX_HOME>/cache/erlang` 下的 `erlc`，最多六层目录。`vfox install erlang@26.2.3` 把 Erlang/OTP 装在这里。源码构建的 `erlc` 在 `release/bin` 中，优先使用；然后是 `bin` 和 `lib/erlang/bin`，预编译安装把它放在那里。OTP 的 `bootstrap` 目录从不使用，因为它的 Erlang/OTP 没有 `make` 模块。`<VFOX_HOME>` 是 vfox 的主目录。
 3. mise 的 Erlang/OTP 安装：`$MISE_DATA_DIR/installs/erlang`；未设置 `MISE_DATA_DIR` 时为 `~/.local/share/mise/installs/erlang`，最多查找六层目录。
 
 找到的 `erlc` 所在目录会在运行 `make` 时放到 `PATH` 最前面。如果都找不到，安装会报错停止，见 [troubleshooting.md](troubleshooting.md)。

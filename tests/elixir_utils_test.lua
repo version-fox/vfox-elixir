@@ -78,19 +78,26 @@ check(
 check(elixir_utils.build_command("/x", nil), "cd '/x' && make", "build without Erlang")
 check(elixir_utils.build_command("/x/it's", nil), "cd '/x/it'\\''s' && make", "quoted quote")
 
--- vfox installs an SDK at <cache>/<plugin>/v-<version>/<plugin>-<version>, so
--- the cache is the nearest ancestor named cache.
+-- Derive the root from the vfox layout, not from an ancestor called cache.
 check(
-    elixir_utils.cache_root("/home/u/.version-fox/cache/elixir/v-1.16.2/elixir-1.16.2"),
+    elixir_utils.install_root("/home/u/.version-fox/cache/elixir/v-1.16.2/elixir-1.16.2"),
     "/home/u/.version-fox/cache",
     "cache root"
 )
 check(
-    elixir_utils.cache_root("/srv/cache/vfox/cache/elixir/v-1.16.2/elixir-1.16.2"),
+    elixir_utils.install_root("/srv/cache/vfox/cache/elixir/v-1.16.2/elixir-1.16.2"),
     "/srv/cache/vfox/cache",
-    "nearest cache"
+    "actual nested cache root"
 )
-check(elixir_utils.cache_root("/opt/elixir/v-1.16.2/elixir-1.16.2"), nil, "no cache")
+check(elixir_utils.install_root("/opt/elixir/v-1.16.2/elixir-1.16.2"), "/opt", "custom SDK root")
+check(
+    elixir_utils.install_root("/var/cache/sdks/elixir/v-1.16.2/elixir-1.16.2"),
+    "/var/cache/sdks",
+    "custom SDK root below an unrelated cache"
+)
+check(elixir_utils.install_root("/elixir/v-1.16.2/elixir-1.16.2"), "/", "filesystem root")
+check(elixir_utils.install_root("/home/u/.local/share/mise/installs/elixir/1.16.2"), nil, "mise layout")
+check(elixir_utils.install_root("/var/cache/sdks/elixir/v-1.16.2/other"), nil, "non-vfox layout")
 
 -- The hex.pm zip of a release carries the v of its tag, a branch does not.
 check(
@@ -152,6 +159,18 @@ check(
 )
 
 commands[mise_find] = {}
+local custom_root = "/var/cache/sdks"
+local custom_find = "find '/var/cache/sdks/erlang' -maxdepth 6 -name erlc 2>/dev/null | sort"
+commands[custom_find] = { custom_root .. "/erlang/v-26.2.3/erlang-26.2.3/release/bin/erlc" }
+commands["find '/var/cache/erlang' -maxdepth 6 -name erlc 2>/dev/null | sort"] =
+    { "/var/cache/erlang/v-30.0/erlang-30.0/bin/erlc" }
+check(
+    elixir_utils.find_erlang_bin(custom_root),
+    custom_root .. "/erlang/v-26.2.3/erlang-26.2.3/release/bin",
+    "same SDK root wins"
+)
+commands[custom_find] = {}
+check(elixir_utils.find_erlang_bin(custom_root), nil, "do not use unrelated ancestor Erlang")
 check(elixir_utils.find_erlang_bin("/home/u/.version-fox/cache"), nil, "not found")
 
 -- Without Erlang/OTP the error says what to install.
@@ -177,7 +196,10 @@ for _, path in ipairs({ "/home/u/vfox home/cache", "/home/u/it's/cache", "/home/
     ok, err = pcall(function()
         elixir_utils.check_build_path(path)
     end)
-    assert(not ok and tostring(err):find("cannot run in", 1, true), "refuse " .. path .. ": " .. tostring(err))
+    assert(
+        not ok and tostring(err):find("cannot run in", 1, true) and tostring(err):find("storage.sdkPath", 1, true),
+        "refuse " .. path .. ": " .. tostring(err)
+    )
 end
 ok, err = pcall(function()
     elixir_utils.check_build_path("/home/u/.version-fox/cache/elixir/v-1.16.2/elixir-1.16.2")

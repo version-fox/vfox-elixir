@@ -15,9 +15,9 @@
 local elixirUtils = require("elixir_utils")
 
 --- Returns the versions that `vfox search elixir` lists: the releases, or with the
---- argument hex (`vfox search elixir hex`) the builds of hex.pm. vfox keeps the
---- result per argument, so each list has its own cache entry and one list never
---- shows for the other. VFOX_ELIXIR_MIRROR does not choose the list; it only
+--- argument hex (`vfox search elixir hex`) the builds of hex.pm. Since vfox 1.1.1
+--- only searches without arguments are cached; vfox 1.1.0 and earlier cache
+--- by argument list. VFOX_ELIXIR_MIRROR does not choose the list; it only
 --- affects the install.
 --- @param ctx table ctx.args holds the words after the plugin name
 --- @return table Descriptions of available versions and accompanying tool descriptions

@@ -4,6 +4,13 @@
 
 What changed in each release, as a user notices it.
 
+## Unreleased
+
+### Fixed
+
+- Find Erlang/OTP alongside Elixir under the configured SDK storage root, and give the correct path guidance for source builds (#48).
+- Document the search cache behavior of vfox 1.1.1 and earlier versions (#47).
+
 ## 1.0.6 - 2026-11-23
 
 ### Fixed
