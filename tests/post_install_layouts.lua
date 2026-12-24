@@ -126,6 +126,22 @@ else
         "PATH should start with the Erlang/OTP release bin directory, got " .. tostring(path_line)
     )
 
+    -- A custom root beneath an unrelated cache must use its own sibling Erlang,
+    -- never the one in an ancestor called cache (issue #48).
+    local custom = root .. "/var/cache/sdks"
+    local custom_sdk = custom .. "/elixir/v-1.16.2/elixir-1.16.2"
+    local custom_bin = custom .. "/erlang/v-26.2.3/erlang-26.2.3/release/bin"
+    local unrelated_bin = root .. "/var/cache/erlang/v-30.0/erlang-30.0/release/bin"
+    command("mkdir -p " .. quote(custom_sdk) .. " " .. quote(custom_bin) .. " " .. quote(unrelated_bin))
+    for _, bin in ipairs({ custom_bin, unrelated_bin }) do
+        write(bin .. "/erlc", "#!/bin/sh\nexit 0\n")
+        write(bin .. "/make", MAKE)
+        command("chmod +x " .. quote(bin .. "/erlc") .. " " .. quote(bin .. "/make"))
+    end
+    PLUGIN:PostInstall({ sdkInfo = { elixir = { path = custom_sdk, version = "1.16.2" } } })
+    local custom_log = assert(read(custom_sdk .. "/make.log"), "make did not run in custom SDK root")
+    assert(custom_log:find("\n" .. custom_bin .. ":", 1, true), "wrong Erlang selected: " .. custom_log)
+
     -- A failing make stops the install with its message. Written last: pcall
     -- catches the error, and gopher-lua closures stop seeing later assignments to
     -- the locals around them.

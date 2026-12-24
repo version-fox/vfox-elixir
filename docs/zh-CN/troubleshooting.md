@@ -8,7 +8,7 @@
 
 ### `Erlang/OTP was not found, and Elixir is compiled with it`
 
-源码构建（Linux 或 macOS）没有找到 `erlc`：`PATH` 上没有，vfox 的 Erlang 缓存里没有，mise 的安装目录里也没有。用 `vfox install erlang@26.2.3` 安装 Erlang/OTP，再执行 `vfox use -g erlang@26.2.3`，或者把 `erlc` 放到 `PATH` 上。用 `which erlc` 检查。查找顺序见 [erlang.md](erlang.md)。
+源码构建（Linux 或 macOS）没有找到 `erlc`：`PATH` 上没有，同一个 vfox SDK 安装根目录（已配置 `storage.sdkPath` 时使用它，否则为 `<VFOX_HOME>/cache`）下的 Erlang 目录里没有，mise 的安装目录里也没有。用 `vfox install erlang@26.2.3` 安装 Erlang/OTP，再执行 `vfox use -g erlang@26.2.3`，或者把 `erlc` 放到 `PATH` 上。用 `which erlc` 检查。查找顺序见 [erlang.md](erlang.md)。
 
 从 Hex 安装预编译包时不查找 `erlc`，见 [mirror.md](mirror.md)。
 
@@ -46,7 +46,7 @@
 
 ### `Elixir's source build cannot run in <path>: Elixir's Makefile does not quote its directory, ...`
 
-在 Linux 和 macOS 上，源码构建时 vfox 主目录（`VFOX_HOME`）含有空格、引号或其他会被 Shell 解释的字符，会在调用 `make` 之前停止，并指出该路径。请让这些字符不出现在 vfox 主目录中，然后重新安装。见 [路径含空格或其他 Shell 字符时失败](#路径含空格或其他-shell-字符时失败)。
+在 Linux 和 macOS 上，源码构建时 实际 SDK 安装路径含有空格、引号或其他会被 Shell 解释的字符，会在调用 `make` 之前停止，并指出该路径。若已配置 `storage.sdkPath`，请让其路径不含这些字符，否则修改 `VFOX_HOME`，然后重新安装。见 [路径含空格或其他 Shell 字符时失败](#路径含空格或其他-shell-字符时失败)。
 
 ### `Elixir installer failed: the installer stopped with an error`
 
@@ -132,7 +132,7 @@ vfox 1.1.0 只按写出的名字在 SDK 的 PATH 中查找命令，不会尝试 
 
 ### 路径含空格或其他 Shell 字符时失败
 
-在 Linux 和 macOS 上，Elixir 的源码构建在 vfox 主目录（`VFOX_HOME`）含有空格、引号或其他会被 Shell 解释的字符（例如 `$`、`;`、`&`、`(` 或 `*`）时，会在调用 `make` 之前停止，并指出该路径。Elixir 的 Makefile 会把目录不加引号地放进命令里，所以 `make` 无法在这样的路径上构建。请让 vfox 主目录的路径不含这些字符，然后重新安装。预编译包（`VFOX_ELIXIR_MIRROR=hex`）不运行 `make`，因此不受此限制。Erlang/OTP 的源码构建也有同样的限制，因为它的 `configure` 步骤不会给路径加引号：在 Linux 和 macOS 上，从源码构建 Erlang/OTP 时请让 vfox 主目录的路径不含空格，见 [erlang.md](erlang.md)。
+在 Linux 和 macOS 上，Elixir 的源码构建在 实际 SDK 安装路径含有空格、引号或其他会被 Shell 解释的字符（例如 `$`、`;`、`&`、`(` 或 `*`）时，会在调用 `make` 之前停止，并指出该路径。Elixir 的 Makefile 会把目录不加引号地放进命令里，所以 `make` 无法在这样的路径上构建。若已配置 `storage.sdkPath`，请让其路径不含这些字符，否则修改 `VFOX_HOME`，然后重新安装。预编译包（`VFOX_ELIXIR_MIRROR=hex`）不运行 `make`，因此不受此限制。Erlang/OTP 的源码构建也有同样的限制，因为它的 `configure` 步骤不会给路径加引号：在 Linux 和 macOS 上，从源码构建 Erlang/OTP 时请让实际 SDK 安装路径不含空格，见 [erlang.md](erlang.md)。
 
 ### `vfox link --detect` 找不到 Elixir 安装
 
@@ -142,7 +142,7 @@ vfox 1.1.0 只按写出的名字在 SDK 的 PATH 中查找命令，不会尝试 
 
 ### 版本列表过时
 
-`vfox search` 会把每个结果保存 12 小时，保存在 `<VFOX_HOME>/plugin/elixir/.available.cache` 中。每个参数各有一份：不带参数的是源码版本列表，`hex` 对应 hex.pm 构建列表。删除该文件即可刷新。要为所有插件关闭缓存，请运行 `vfox config cache.availableHookDuration 0s`。
+`vfox search elixir` 默认缓存版本列表 12 小时，保存在 `<VFOX_HOME>/plugin/elixir/.available.cache` 中。删除该文件即可刷新。从 vfox 1.1.1 起，`vfox search elixir hex` 每次读取 hex.pm 索引，不使用缓存；若列表看起来过旧，请检查源和网络。vfox 1.1.0 及以前按参数列表分别缓存，包括 `hex`，删除该文件会刷新两个列表。要为所有插件关闭缓存，请运行 `vfox config cache.availableHookDuration 0s`。
 
 ## 网络
 

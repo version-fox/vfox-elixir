@@ -41,7 +41,7 @@ The name you type is the installed name. `vfox install elixir@1.16.2-otp-26` ins
 - Windows: the names in `assets/versions_win.txt`.
 - `vfox search elixir hex`: the names in [builds.txt](https://builds.hex.pm/builds/elixir/builds.txt) that carry an OTP suffix, the hex.pm builds for Linux and macOS.
 
-The two files in this repository are refreshed by a scheduled workflow every week. vfox caches the result of `vfox search` for 12 hours by default (`cache.availableHookDuration`), so a version published a moment ago may not be listed yet. The cache is kept per search argument: the releases and the hex.pm builds each have their own entry.
+The two files in this repository are refreshed by a scheduled workflow every week. vfox caches `vfox search elixir` for 12 hours by default (`cache.availableHookDuration`), so a version published a moment ago may not be listed yet. Since vfox 1.1.1, `vfox search elixir hex` is not cached and reads the hex.pm index on each call. In vfox 1.1.0 and earlier, each argument list has its own cache entry.
 
 ## Using a version
 
