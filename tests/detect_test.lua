@@ -108,7 +108,7 @@ dirs["/home/u/.asdf/installs/elixir"] = { "1.16.2-otp-26" }
 app("/home/u/.local/share/mise/installs/elixir/1.17.0-otp-27", "1.17.0")
 dirs["/home/u/.local/share/mise/installs/elixir"] = { "1.17.0-otp-27" }
 
--- Homebrew keeps the files of a keg under libexec, which the keg's bin/ links into.
+-- A keg with the older libexec layout.
 app("/opt/homebrew/opt/elixir/libexec", "1.18.4")
 dirs["/opt/homebrew/opt"] = { "elixir" }
 -- A keg of another prefix keeps its files at the top, with a VERSION file.
@@ -139,6 +139,53 @@ check(
     }, "\n"),
     found(result)
 )
+
+-- mise's aliases may sort before the version they point to. A mise link
+-- whose target is outside installs/elixir is itself an installation.
+files = {}
+dirs = {}
+commands = {}
+local mise = "/home/u/.local/share/mise/installs/elixir"
+local release = "1.16.2-otp-26"
+dirs[mise] = { "1", "1.16", "global", "latest", release, "custom" }
+for _, name in ipairs(dirs[mise]) do
+    install(mise .. "/" .. name, "1.16.2")
+end
+for alias, target in pairs({
+    ["1"] = "./" .. release,
+    ["1.16"] = release,
+    global = mise .. "/" .. release,
+    latest = "./" .. release,
+    custom = "/opt/custom-elixir",
+}) do
+    commands["readlink '" .. mise .. "/" .. alias .. "' 2>/dev/null"] = { target }
+end
+check(
+    "only the real mise version and the external link",
+    table.concat({
+        release .. " " .. mise .. "/" .. release .. " (installed by mise)",
+        "custom " .. mise .. "/custom (installed by mise)",
+    }, "\n"),
+    found(plugin:Detect({}))
+)
+
+-- The current Homebrew formula links its top-level launcher into lib/elixir.
+-- Only the inner root has the version metadata. Prefer it even with brew on PATH.
+files = {}
+dirs = {}
+commands = {}
+local brew = "/home/u/.linuxbrew"
+local keg = brew .. "/opt/elixir"
+dirs[brew .. "/opt"] = { "elixir" }
+install(keg, nil)
+app(keg .. "/lib/elixir", "1.20.5")
+local expected = "1.20.5 " .. keg .. "/lib/elixir (installed by Homebrew)"
+check("Homebrew off PATH", expected, found(plugin:Detect({})))
+local cellar = brew .. "/Cellar/elixir/1.20.5/lib/elixir"
+app(cellar, "1.20.5")
+commands["command -v elixir 2>/dev/null"] = { brew .. "/bin/elixir" }
+commands["readlink -f '" .. brew .. "/bin/elixir' 2>/dev/null"] = { cellar .. "/bin/elixir" }
+check("Homebrew on PATH", expected, found(plugin:Detect({})))
 
 -- A vfox install is never reported, even when PATH resolves to it.
 files = {}

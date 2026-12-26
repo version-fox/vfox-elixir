@@ -29,14 +29,13 @@ local function launcher(root)
 end
 
 --- Returns the installation root at path, or nil. The launcher must be one that
---- can run: vfox cannot link a root without one. A Homebrew keg keeps the files
---- of Elixir under libexec (opt/elixir/libexec/bin/elixir), so libexec is looked
---- at first.
+--- can run: vfox cannot link a root without one. Check the inner roots of a
+--- Homebrew keg before its top-level bin/elixir link.
 function detect.installation_root(path)
     if path == nil or path == "" then
         return nil
     end
-    for _, root in ipairs({ platform.child(path, "libexec"), path }) do
+    for _, root in ipairs({ platform.child(path, "libexec"), platform.child(path, "lib/elixir"), path }) do
         if platform.is_executable(launcher(root)) then
             return root
         end
@@ -77,6 +76,22 @@ local function normalize(path)
         value = value:lower()
     end
     return value
+end
+
+--- mise creates links such as 1, 1.16 and global beside the installed
+--- version. Read just the first hop: the version may itself be a mise link
+--- to an external installation, which we want to keep.
+local function sibling_link(path)
+    if platform.is_windows() then
+        return false
+    end
+    local target = platform.first_line("readlink " .. platform.shell_quote(path) .. " 2>/dev/null")
+    if not target then
+        return false
+    end
+    target = target:gsub("/+$", "")
+    local parent = platform.dirname(target)
+    return not target:find("/", 1, true) or parent == "." or parent == platform.dirname(path)
 end
 
 --- Returns true when path is dir itself or lies under it.
@@ -216,7 +231,9 @@ function detect.find_all()
             consider(place_item.path, place_item.note, place_item.dir_names)
         else
             for _, child in ipairs(platform.list_children(place_item.path)) do
-                consider(child, place_item.note, place_item.dir_names)
+                if not place_item.dir_names or not sibling_link(child) then
+                    consider(child, place_item.note, place_item.dir_names)
+                end
             end
         end
     end

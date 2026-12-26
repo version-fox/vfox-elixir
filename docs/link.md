@@ -28,10 +28,12 @@ On Linux and macOS:
 
 - `$HOME/.asdf/installs/elixir`: each subdirectory, named after the directory (asdf).
 - `$MISE_DATA_DIR/installs/elixir`, or `$HOME/.local/share/mise/installs/elixir` when `MISE_DATA_DIR` is not set: each subdirectory, named after the directory (mise).
-- Homebrew: the Elixir kegs, such as `elixir`, in `/opt/homebrew/opt`, `/usr/local/opt`, `/home/linuxbrew/.linuxbrew/opt` and `$HOME/.linuxbrew/opt`. A keg keeps its files under `libexec`, which is looked at first. The name is the version in its `VERSION` file, or in `lib/elixir/ebin/elixir.app`.
+- Homebrew keeps Elixir kegs in `/opt/homebrew/opt`, `/usr/local/opt`, `/home/linuxbrew/.linuxbrew/opt` or `$HOME/.linuxbrew/opt`. The plugin checks `libexec`, then `lib/elixir`, then the keg itself. For example, the current formula links `bin/elixir` to the launcher under `lib/elixir`.
 - `/usr/lib/elixir` and `/usr/local/lib/elixir`: each is an install root itself, such as the Elixir from a Linux package manager.
 - Each subdirectory of `/usr/local` and `/opt`.
 - The `elixir` command on `PATH`, after resolving symbolic links.
+
+For asdf and mise, the plugin skips links to another entry in the same directory, such as mise's `1`, `1.16` and `global` aliases. A `mise link` to an external installation still appears.
 
 On Windows:
 
