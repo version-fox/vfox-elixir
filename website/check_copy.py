@@ -149,11 +149,21 @@ def check():
         for route in ("index.html", "en/index.html"):
             page = site / route
             body = page.read_text(encoding="utf-8")
-            page.write_text(body.replace("</body>", PROBE + "</body>"), encoding="utf-8")
+            page.write_text(
+                body.replace("</body>", PROBE + "</body>"), encoding="utf-8"
+            )
             dom = subprocess.check_output(
-                [chrome, "--headless", "--disable-background-networking", "--no-first-run",
-                 f"--user-data-dir={tmp}/profile", "--dump-dom", page.as_uri()],
-                encoding="utf-8", timeout=40,
+                [
+                    chrome,
+                    "--headless",
+                    "--disable-background-networking",
+                    "--no-first-run",
+                    f"--user-data-dir={tmp}/profile",
+                    "--dump-dom",
+                    page.as_uri(),
+                ],
+                encoding="utf-8",
+                timeout=40,
             )
             title = dom.partition("<title>")[2].partition("</title>")[0]
             if title != "copy checks passed":
