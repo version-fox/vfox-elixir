@@ -16,6 +16,8 @@
 
 [vfox](https://vfox.dev/) 的 Elixir 插件。它可以在 Linux、macOS 和 Windows 上安装并切换 Elixir 版本。插件不会安装 Erlang/OTP，而 Elixir 需要它，见[安装前的准备](#安装前的准备)。
 
+[观看 40 秒的使用演示](https://version-fox.github.io/vfox-elixir/#tour)，为项目选用 OTP 26.2.3 和 Elixir 1.16.2。也可以[切换两组实测版本](https://version-fox.github.io/vfox-elixir/)，复制对应的安装和验证命令。
+
 ## 安装前的准备
 
 Elixir 运行在 Erlang/OTP 上，而插件不会替你安装它。请先安装一个 Elixir 支持的 Erlang/OTP 版本，见 [Erlang/OTP](docs/zh-CN/erlang.md)。

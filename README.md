@@ -16,6 +16,8 @@
 
 A [vfox](https://vfox.dev/) plugin for Elixir. It installs and switches between Elixir versions on Linux, macOS and Windows. The plugin does not install Erlang/OTP, which Elixir needs; see [Before you install](#before-you-install).
 
+[Watch the 40-second walkthrough](https://version-fox.github.io/vfox-elixir/en/#tour) to select OTP 26.2.3 and Elixir 1.16.2 for a project. [Compare two tested pairs](https://version-fox.github.io/vfox-elixir/en/) and copy their install and verification commands.
+
 ## Before you install
 
 Elixir runs on Erlang/OTP, which the plugin does not install for you. Install an Erlang/OTP version that Elixir supports first, see [Erlang/OTP](docs/erlang.md).
