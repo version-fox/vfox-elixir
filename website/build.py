@@ -74,6 +74,16 @@ def build_tour(tour, messages, track):
     return "\n".join(rows)
 
 
+def rendered_asset(name):
+    path = ROOT / "assets" / name
+    if not path.is_file() or not path.stat().st_size:
+        raise ValueError(
+            f"Missing {name}. Run npm ci --prefix website --ignore-scripts "
+            "and then node website/render-tour.js from the repository root."
+        )
+    return path
+
+
 def build(destination, base_url=None):
     config = json.loads((ROOT / "site.json").read_text(encoding="utf-8"))
     timeline = (ROOT / "tour.json").read_bytes()
@@ -82,13 +92,12 @@ def build(destination, base_url=None):
     # edits live in locales/ and never require a video re-encode.
     marker = b"tour.json:" + hashlib.sha256(timeline).hexdigest().encode("ascii")
     for video in ("tour.mp4", "tour.webm"):
-        if marker not in (ROOT / "assets" / video).read_bytes():
+        if marker not in rendered_asset(video).read_bytes():
             raise ValueError(
                 f"{video} and tour.json differ. Run node website/render-tour.js"
             )
     for name in ("tour.webp", "prism.webp"):
-        if not (ROOT / "assets" / name).stat().st_size:
-            raise ValueError(f"Missing artwork: {name}")
+        rendered_asset(name)
     default_url = config.pop("site_url")
     base_url = (base_url or default_url).rstrip("/")
     parts = urlsplit(base_url)

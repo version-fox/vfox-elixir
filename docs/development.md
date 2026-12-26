@@ -84,7 +84,7 @@ Pushing a version tag publishes too, when `PLUGIN.version` already matches the t
 
 ## Website
 
-The documentation site is built from `website/` with Python's standard library. See [website/README.md](../website/README.md).
+Pages uses Node.js and FFmpeg to render the walkthrough, then Python to build both language routes from `website/`. See [website/README.md](../website/README.md).
 
 ## Writing the docs
 

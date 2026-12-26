@@ -6,9 +6,11 @@ The 40-second silent walkthrough pairs Elixir 1.16.2 with OTP 26.2.3 in a fresh 
 
 ## Preview both routes
 
-Run from the repository root with Python 3.10 or newer. The builder and its tests use the standard library. The optional preview server supports byte ranges for video seeking.
+Run these commands from the repository root. Use Python 3.10+, Node.js 24 with npm, FFmpeg with libx264, libvpx-vp9 and `cues_to_front` support, and DejaVu Sans and DejaVu Sans Mono (Helvetica Neue and Menlo on macOS). On Ubuntu 24.04, install `ffmpeg` and `fonts-dejavu-core`. The local preview server supports byte ranges for seeking.
 
 ```sh
+npm ci --prefix website --ignore-scripts --no-audit --no-fund
+node website/render-tour.js
 python3 -m unittest discover -s website
 python3 website/build.py
 npx --yes http-server@14.1.1 _site -a 127.0.0.1 -p 8080 -c-1
@@ -25,16 +27,7 @@ Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/).
 - For new commands, version changes or timing edits, run the example in a clean project, then update `tour.json`. Each chapter starts at a whole second. The builder checks the timeline digest embedded in both videos.
 - The prism and its red OTP satellite tie the two runtimes together. Keep motion on the illustration and leave copy targets still. The original logo is documented in [LOGO-SOURCE.txt](assets/LOGO-SOURCE.txt).
 
-Only media regeneration needs Node.js 22+, FFmpeg with libx264 and libvpx-vp9, and the local canvas dependency. Run from the repository root.
-
-```sh
-npm install --prefix .tour-tools --no-save --no-package-lock @napi-rs/canvas@0.1.80
-NODE_PATH="$PWD/.tour-tools/node_modules" node website/render-tour.js
-python3 -m unittest discover -s website
-python3 website/build.py
-```
-
-Commit the updated `tour.mp4`, `tour.webm`, `tour.webp` and `prism.webp` from `website/assets/` with the source change. H.264 and VP9 share the same 1280 × 720 frames at 24 fps.
+Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `prism.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline or artwork. Once the media exists, caption-only edits need just the Python build. H.264 and VP9 share the same 1280 × 720 frames at 24 fps.
 
 ## Before publishing
 
