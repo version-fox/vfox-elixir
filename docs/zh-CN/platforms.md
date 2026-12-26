@@ -49,7 +49,8 @@ vfox use -g elixir@1.16.2
 需要：
 
 - vfox 0.5.3 或更高版本。`vfox link --detect` 需要 vfox 1.1.0 或更高版本。
-- 能访问 github.com，安装器从那里下载。
+- 能访问 github.com，下载安装器及其 `.exe.sha256sum` 文件。
+- Windows PowerShell 提供的 `Get-FileHash` 命令。插件会在运行安装器前校验 SHA-256。如果官方校验和缺失、格式有误或与文件不符，安装会停止。
 - 单独安装的 Erlang/OTP，见 [erlang.md](erlang.md)。
 
 ```powershell

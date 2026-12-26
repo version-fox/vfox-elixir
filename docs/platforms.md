@@ -49,7 +49,8 @@ This page was not tested on a Mac. macOS installs are covered by the E2E tests, 
 You need:
 
 - vfox 0.5.3 or later. `vfox link --detect` needs vfox 1.1.0 or later.
-- Access to github.com. The installer is downloaded from there.
+- Access to github.com for the installer and its `.exe.sha256sum` file.
+- Windows PowerShell with `Get-FileHash`. The plugin checks the installer's SHA-256 before running it. If the published checksum is missing, invalid or different from the file hash, the install stops.
 - Erlang/OTP, installed separately, see [erlang.md](erlang.md).
 
 ```powershell
