@@ -2,11 +2,11 @@
 
 [简体中文](https://version-fox.github.io/vfox-elixir/#tour) · [English](https://version-fox.github.io/vfox-elixir/en/#tour)
 
-The 40-second silent walkthrough pairs Elixir 1.16.2 with OTP 26.2.3 in a fresh macOS project running Bash and vfox 1.1.1. Compare that with Elixir 1.20.5 and OTP 28.5.0.11 in the version picker. The last line of `elixir --version` identifies the OTP major version used to compile Elixir. The pair buttons show tested examples. Consult the [official compatibility table](https://hexdocs.pm/elixir/compatibility-and-deprecations.html#between-elixir-and-erlang-otp) for other combinations.
+The 40-second walkthrough pairs Elixir 1.16.2 with OTP 26.2.3 in a fresh macOS project running Bash and vfox 1.1.1. Compare that with Elixir 1.20.5 and OTP 28.5.0.11 in the version picker. The last line of `elixir --version` identifies the OTP major version used to compile Elixir. The pair buttons show tested examples. Consult the [official compatibility table](https://hexdocs.pm/elixir/compatibility-and-deprecations.html#between-elixir-and-erlang-otp) for other combinations.
 
 ## Preview both routes
 
-Run these commands from the repository root. Use Python 3.10+, Node.js 24 with npm, FFmpeg with libx264, libvpx-vp9 and `cues_to_front` support, and DejaVu Sans and DejaVu Sans Mono (Helvetica Neue and Menlo on macOS). On Ubuntu 24.04, install `ffmpeg` and `fonts-dejavu-core`. The local preview server supports byte ranges for seeking.
+Run these commands from the repository root. Use Python 3.10+, Node.js 24 with npm, ffprobe, FFmpeg with libx264, libvpx-vp9, AAC, libopus and `cues_to_front` support, and DejaVu Sans and DejaVu Sans Mono (Helvetica Neue and Menlo on macOS). On Ubuntu 24.04, install `ffmpeg` and `fonts-dejavu-core`. The local preview server supports byte ranges for seeking.
 
 ```sh
 npm ci --prefix website --ignore-scripts --no-audit --no-fund
@@ -27,7 +27,7 @@ Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/).
 - For new commands, version changes or timing edits, run the example in a clean project, then update `tour.json`. Each chapter starts at a whole second. The builder checks the timeline digest embedded in both videos.
 - The prism and its red OTP satellite tie the two runtimes together. Keep motion on the illustration and leave copy targets still. The original logo is documented in [LOGO-SOURCE.txt](assets/LOGO-SOURCE.txt).
 
-Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `prism.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline or artwork. Once the media exists, caption-only edits need just the Python build. H.264 and VP9 share the same 1280 × 720 frames at 24 fps.
+Commit the sources and any npm dependency changes, including the lockfile. Pages renders `tour.mp4`, `tour.webm`, `tour.webp` and `prism.webp` under `website/assets/` before the tests. Git ignores these files. Rerun `node website/render-tour.js` after changing the timeline, music or artwork. Once the media exists, caption-only edits need just the Python build. H.264 and VP9 share the same 1280 × 720 frames at 24 fps.
 
 ## Before publishing
 
@@ -37,3 +37,11 @@ Commit the sources and any npm dependency changes, including the lockfile. Pages
 4. Block `site.js` and verify that native controls, both examples, the command transcript and the download remain usable. Block both video sources with scripts enabled and check that the transcript opens.
 
 Pages tests and builds pull requests, deploys main and refreshes from trusted main after a successful plugin publication, including tag releases.
+
+## Optional background music
+
+The Elixir demo starts paused and muted. Toggle **Music** or **音乐** to hear the instrumental track. The switch follows the native volume controls. Both downloads include the music. The captions and transcript cover every step with the sound off.
+
+Edit the two-bar theme and chord voicings in `website/music.js`. The renderer fits the score to `tour.json`, cues the chapter changes and fades out before the last frame. Run `node website/render-tour.js` again after an edit. The local build needs no music service or audio download. Keep generated media out of Git.
+
+Before publishing, check that the music stays on across a chapter jump and that muting the player updates the switch. The tests check for stereo AAC in MP4, stereo Opus in WebM and audible music in every chapter.
