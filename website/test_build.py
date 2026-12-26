@@ -54,9 +54,20 @@ class TourTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.site = Path(folder.name)
 
-    def test_clean_checkout_explains_how_to_generate_missing_media(self):
+    def test_score_change_invalidates_the_rendered_video(self):
         source = build.ROOT
         for name in ("site.json", "tour.json"):
+            (self.site / name).write_bytes((source / name).read_bytes())
+        (self.site / "music.js").write_text("// revised score", encoding="utf-8")
+        (self.site / "assets").mkdir()
+        for name in ("tour.mp4", "tour.webm"):
+            (self.site / "assets" / name).write_bytes((source / "assets" / name).read_bytes())
+        with patch.object(build, "ROOT", self.site), self.assertRaisesRegex(ValueError, r"tour\.mp4"):
+            build.build(self.site / "_site")
+
+    def test_clean_checkout_explains_how_to_generate_missing_media(self):
+        source = build.ROOT
+        for name in ("site.json", "tour.json", "music.js"):
             (self.site / name).write_bytes((source / name).read_bytes())
         assets = self.site / "assets"
         assets.mkdir()
@@ -93,6 +104,7 @@ class TourTests(unittest.TestCase):
                 )
                 self.assertEqual(media.video["preload"], "none")
                 self.assertIn("controls", media.video)
+                self.assertIn("muted", media.video)
                 self.assertNotIn("autoplay", media.video)
                 self.assertTrue((directory / media.video["poster"]).is_file())
                 self.assertNotIn(
@@ -100,7 +112,7 @@ class TourTests(unittest.TestCase):
                 )
                 self.assertEqual(
                     [source["type"] for source in media.sources],
-                    ['video/mp4; codecs="avc1.64001f"', 'video/webm; codecs="vp9"'],
+                    ['video/mp4; codecs="avc1.64001f, mp4a.40.2"', 'video/webm; codecs="vp9, opus"'],
                 )
                 for source, name in zip(
                     media.sources, ("tour.mp4", "tour.webm"), strict=True
