@@ -16,3 +16,6 @@
 .venv
 _site/
 __pycache__/
+.tour-tools/
+website/tour.partial.mp4
+website/tour.partial.webm

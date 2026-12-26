@@ -1,0 +1,47 @@
+{
+  "duration": 40,
+  "steps": [
+    {
+      "at": 0,
+      "id": "intro",
+      "title": "Elixir",
+      "commands": [],
+      "output": []
+    },
+    {
+      "at": 4,
+      "id": "add",
+      "title": "vfox add",
+      "commands": ["vfox add erlang", "vfox add elixir"],
+      "output": []
+    },
+    {
+      "at": 10,
+      "id": "install",
+      "title": "Erlang / OTP",
+      "commands": ["USE_PREBUILT_OTP=true \\", "  vfox install erlang@26.2.3"],
+      "output": ["Install erlang@26.2.3 success!"]
+    },
+    {
+      "at": 17,
+      "id": "otp",
+      "title": "vfox use -p",
+      "commands": ["eval \"$(vfox activate bash)\"", "vfox use -p erlang@26.2.3"],
+      "output": ["Now using erlang@26.2.3."]
+    },
+    {
+      "at": 24,
+      "id": "pin",
+      "title": "Elixir 1.16.2",
+      "commands": ["vfox install elixir@1.16.2", "vfox use -p elixir@1.16.2"],
+      "output": ["Now using elixir@1.16.2."]
+    },
+    {
+      "at": 32,
+      "id": "check",
+      "title": "elixir --version",
+      "commands": ["vfox exec erlang elixir -- \\", "  elixir --version"],
+      "output": ["Elixir 1.16.2 (compiled with Erlang/OTP 26)"]
+    }
+  ]
+}
