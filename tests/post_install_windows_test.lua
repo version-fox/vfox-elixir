@@ -21,7 +21,7 @@ local plugin = test.load({
 })
 
 -- Keep the verifier, installer and cleanup calls separate. The offline VM has
--- no subprocesses, so supply the output of Get-FileHash for the downloaded file.
+-- no subprocesses, so supply PowerShell's output for the downloaded file.
 local url = "https://github.com/elixir-lang/elixir/releases/download/v1.19.5/elixir-otp-26.exe"
 local digest = "0b586be73836aa61e83650fafc404f7f9c727faf07d2d4928a3534ec1202746f"
 local checksum = digest .. "  elixir-otp-26.exe\r\n"
@@ -45,8 +45,8 @@ http.download_file = function(request, path)
     return result.download_error
 end
 io.popen = function(command)
-    assert(command:find("Get-FileHash -Algorithm SHA256", 1, true), "wrong digest command: " .. command)
-    assert(command:find("-LiteralPath '" .. result.download:gsub("'", "''") .. "'", 1, true), "wrong installer path")
+    assert(command:find("SHA256]::Create().ComputeHash(", 1, true), "wrong digest command: " .. command)
+    assert(command:find("OpenRead('" .. result.download:gsub("'", "''") .. "')", 1, true), "wrong installer path")
     local line = result.hash
     return {
         read = function()

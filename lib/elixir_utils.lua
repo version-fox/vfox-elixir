@@ -326,7 +326,10 @@ end
 --- Quote the literal path for PowerShell, then the whole expression for cmd.
 local function installer_sha256(path)
     local literal = "'" .. path:gsub("'", "''") .. "'"
-    local expression = "(Get-FileHash -Algorithm SHA256 -LiteralPath " .. literal .. " -ErrorAction Stop).Hash"
+    -- PowerShell's module path may be absent under vfox, so use .NET directly.
+    local stream = "[System.IO.File]::OpenRead(" .. literal .. ")"
+    local hash = "[System.Security.Cryptography.SHA256]::Create().ComputeHash(" .. stream .. ")"
+    local expression = "[System.BitConverter]::ToString(" .. hash .. ").Replace('-', '')"
     local command = "powershell.exe -NoProfile -NonInteractive -Command " .. platform.shell_quote(expression)
     return checksum_of(platform.first_line(command))
 end
@@ -352,7 +355,7 @@ function elixir_utils.windows_install_exe(version, dir)
     if actual ~= expected then
         os.remove(installer)
         if actual == nil then
-            error("Could not compute SHA-256 for " .. installer .. " with PowerShell Get-FileHash.")
+            error("Could not compute SHA-256 for " .. installer .. " with PowerShell.")
         end
         error("SHA-256 mismatch for " .. url .. ": expected " .. expected .. ", got " .. actual)
     end
