@@ -35,6 +35,8 @@ Hex 和 Windows 的版本名以 `-otp-<N>` 或 `-elixir-otp-<N>` 结尾。`<N>` 
 
 ## 搜索
 
+`vfox install elixir@latest` 选择当前平台列表中最新的稳定版。Windows 会选择该版本中 OTP 编号最大的安装包。要安装候选版或滚动源码标签，请指定完整名称。
+
 `vfox search elixir` 列出当前平台可以安装的名字：
 
 - Linux 和 macOS：仓库中 `assets/versions.txt` 的名字。
