@@ -12,8 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 import json
+import re
 
 import requests
+
+from get_all_elixir_versions import version_sort_key
 
 
 # fetch version: -> https://docs.github.com/en/rest/releases/releases?apiVersion=2022-11-28
@@ -44,20 +47,24 @@ def get_all_version():
     ) as file:
         data = json.load(file)
         for item in data:
+            tag = re.fullmatch(r"v(\d+\.\d+\.\d+(?:-rc\.\d+)?)", item["tag_name"])
+            if not tag:
+                continue
             for asset in item["assets"]:
-                if asset["content_type"] != "application/x-ms-dos-executable":
-                    continue
-                version = asset["browser_download_url"].split("releases/download/")[1]
-                fix_version = version.replace("/", "-")
-                version_set.add(fix_version.replace(".exe", "")[1:])
+                # GitHub also serves installers as application/octet-stream.
+                installer = re.fullmatch(r"elixir-otp-(\d+)\.exe", asset["name"])
+                if installer:
+                    version_set.add((tag[1], int(installer[1])))
     return version_set
 
 
 if __name__ == "__main__":
     update_all_version_from_github_api()
-    versions = list(get_all_version())
-    versions = sorted(versions, reverse=True)
-    print(versions)
-    with open("versions_win.txt", "w") as file:
-        for v in versions:
-            file.write(v + "\n")
+    versions = sorted(
+        get_all_version(),
+        key=lambda item: (version_sort_key(item[0]), item[1]),
+        reverse=True,
+    )
+    with open("versions_win.txt", "w", encoding="utf-8") as file:
+        for release, otp in versions:
+            file.write(f"{release}-elixir-otp-{otp}\n")
