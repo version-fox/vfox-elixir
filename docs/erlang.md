@@ -40,10 +40,13 @@ On Linux and macOS, keep spaces out of the SDK installation path (`storage.sdkPa
 
 ## Choose a compatible version
 
-Elixir supports only some Erlang/OTP versions. The official table for Elixir 1.16.2 (checked on 2026-11-23) lists:
+Use an Erlang/OTP release that [Elixir supports](https://hexdocs.pm/elixir/compatibility-and-deprecations.html#between-elixir-and-erlang-otp). These are the ranges for recent releases, including [the 1.21 release candidate](https://hexdocs.pm/elixir/1.21.0-rc.0/compatibility-and-deprecations.html#between-elixir-and-erlang-otp).
 
 | Elixir | Supported Erlang/OTP |
 | --- | --- |
+| 1.20 and 1.21 | 27 to 29 |
+| 1.19 | 26 to 28 |
+| 1.17 and 1.18 | 25 to 27 |
 | 1.16 | 24 to 26 |
 | 1.15 | 24 to 26 |
 | 1.14 | 23 to 25, and 26 from v1.14.5 |
@@ -54,13 +57,15 @@ The OTP number in an Elixir name (`-otp-26`, `-elixir-otp-26`) must match the Er
 
 ## How the plugin finds erlc
 
-A source build needs an `erlc`. The plugin looks in this order and uses the first match:
+A source build needs an `erlc`. The plugin prints its path before running `make` and puts its directory first on `PATH` for the build.
 
-1. `erlc` on `PATH`. This includes the Erlang/OTP that `vfox use -g` put on `PATH`, and any other `erlc` on `PATH`.
-2. Erlang/OTP alongside the Elixir install in the same vfox SDK storage root: `erlc` inside `<storage.sdkPath>/erlang` if configured, otherwise `<VFOX_HOME>/cache/erlang`, searched up to six directories deep. `vfox install erlang@26.2.3` stores Erlang/OTP there. A source build keeps its `erlc` in `release/bin`, which is taken first; then `bin` and `lib/erlang/bin`, where a prebuilt install keeps it. OTP's `bootstrap` directory is never used, because its Erlang/OTP has no `make` module. `<VFOX_HOME>` is vfox's home directory.
-3. mise's Erlang/OTP installs: `$MISE_DATA_DIR/installs/erlang`, or `~/.local/share/mise/installs/erlang` when `MISE_DATA_DIR` is not set, searched up to six directories deep.
+1. If `erlc` is on `PATH`, the plugin respects your selection. Check the compatibility of this version yourself.
+2. Otherwise the plugin looks for a compatible version alongside Elixir, even when Elixir has an alias. It searches `<storage.sdkPath>/erlang` if configured, otherwise `<VFOX_HOME>/cache/erlang`.
+3. If vfox has no known compatible version, the plugin checks mise's `installs/erlang` and `installs/vfox-version-fox-vfox-erlang` under `$MISE_DATA_DIR` (default `~/.local/share/mise`).
 
-The directory of the `erlc` that was found is put first on `PATH` while `make` runs. If none is found, the install stops with an error, see [troubleshooting.md](troubleshooting.md).
+Within each search step the highest compatible version wins. For example, Elixir 1.16.2 uses OTP 26.2.5.21 over 26.2 or 29.0.6. For the same version the plugin prefers `release/bin`, then `bin`, then `lib/erlang/bin`. OTP's `bootstrap` has no `make` module and is never used.
+
+If the plugin has no compatibility data for the Elixir release, it warns and takes the newest numbered OTP it finds. An OTP with an unrecognized version name is a last resort and also produces a warning. If all candidates are known to be incompatible, the error lists the versions found and the supported range. If no compiler is found, see [troubleshooting.md](troubleshooting.md).
 
 A hex prebuilt install does not look for `erlc`, but it still needs `erl` when you run Elixir.
 
