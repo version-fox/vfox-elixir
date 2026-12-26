@@ -64,9 +64,9 @@
 
 `VFOX_ELIXIR_MIRROR=hex` 和 `vfox search elixir hex` 使用的 hex.pm 构建只用于 Linux 和 macOS。请改用官方安装器的名字，例如 `1.16.2-elixir-otp-26`。见 [平台](platforms.md#windows)。
 
-### `Elixir <version> has no pre-built build on hex.pm: it is a release line, and latest resolves to one.`
+### `Elixir <version> has no pre-built build on hex.pm: it is a rolling tag.`
 
-设置 `VFOX_ELIXIR_MIRROR=hex` 后，`latest` 会被解析为 `1.20-latest` 这样的版本线，而 hex.pm 没有版本线的构建。`vfox install` 会在下载之前停止。请改用 `vfox search elixir hex` 列出的名字，例如 `1.16.2-otp-26`；或者取消 `VFOX_ELIXIR_MIRROR`，从源码构建。见 [Hex 预编译包](mirror.md#名字)。
+Hex 不提供 `1.20-latest` 这类滚动标签的构建。请从 `vfox search elixir hex` 的结果中选择，例如 `1.16.2-otp-26`，或者取消 `VFOX_ELIXIR_MIRROR`，从源码构建该标签。`latest` 选择常规列表中最新的稳定版。见 [Hex 预编译包](mirror.md#名字)。
 
 ### `Warning: this name has no -otp-N suffix, so hex.pm does not say which Erlang/OTP the build is for. ...`
 

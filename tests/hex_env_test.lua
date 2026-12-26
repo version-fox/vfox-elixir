@@ -149,12 +149,12 @@ check(
     "missing name: no warning"
 )
 
--- latest resolves to a release line, which hex.pm does not build: the install
--- stops before the download, and says so (issue #27).
+-- An explicit rolling tag has no hex.pm build. Reject it before downloading (issue #27).
 local ok, err = pcall(function()
     plugin:PreInstall({ version = "1.20-latest" })
 end)
-assert(not ok and tostring(err):find("has no pre-built build on hex.pm", 1, true), "latest: " .. tostring(err))
+assert(not ok and tostring(err):find("has no pre-built build on hex.pm", 1, true), "rolling tag: " .. tostring(err))
+assert(tostring(err):find("it is a rolling tag.", 1, true), "explain the rejected tag: " .. tostring(err))
 
 -- A prebuilt zip needs no build: PostInstall returns without running a shell. It
 -- prints the warning for a name without an OTP suffix, now that the zip is there.

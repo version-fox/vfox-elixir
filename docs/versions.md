@@ -35,6 +35,8 @@ The name you type is the installed name. `vfox install elixir@1.16.2-otp-26` ins
 
 ## Searching
 
+`vfox install elixir@latest` selects the newest stable release in the list for your platform. On Windows it picks the highest OTP number available for that release. To install a release candidate or a rolling source tag, specify its full name.
+
 `vfox search elixir` lists the names for your platform:
 
 - Linux and macOS: the names in `assets/versions.txt`.

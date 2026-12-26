@@ -72,67 +72,21 @@ def get_all_version():
     return version_set
 
 
-def parse_version(version_string):
-    """Parse a version string and return parsing result with metadata.
-
-    Attempts to parse a version string using the packaging library's version parser.
-    Returns a tuple containing the parsed version (or original string if invalid),
-    a boolean indicating parsing success, and the original version string.
-
-    Args:
-        version_string (str): The version string to parse.
-
-    Returns:
-        tuple: A 3-tuple containing:
-            - Parsed version object (or original string if invalid)
-            - Boolean indicating if parsing was successful
-            - Original version string
-    """
+def version_sort_key(name):
+    """vfox picks the first entry for latest. Sort each group newest first."""
+    rolling = re.fullmatch(r"(\d+\.\d+)-latest", name)
+    if rolling:
+        return (1, version.parse(rolling[1]), name)
     try:
-        return version.parse(version_string), True, version_string
+        parsed = version.parse(name)
     except version.InvalidVersion:
-        print(f"Invalid version: {version_string}")
-        return version_string, False, version_string
-
-
-def custom_version_sort_key(ver_tuple):
-    """Custom sorting key, prioritize semantic versions, sort invalid versions by string"""
-    parsed_ver, is_valid_ver, original_ver = ver_tuple
-    if is_valid_ver:
-        # Valid semantic version, return (0, parsed_version) to ensure it comes first
-        return (0, parsed_ver)
-
-    # Invalid version, try to extract numeric part for sorting
-    # Try to match version pattern, e.g. "1.18-latest" -> "1.18"
-    match = re.match(r"^(\d+(?:\.\d+)*)", original_ver)
-    if match:
-        try:
-            # Extract numeric part and parse
-            numeric_part = match.group(1)
-            parsed_numeric = version.parse(numeric_part)
-            return (
-                1,
-                parsed_numeric,
-                original_ver,
-            )  # After valid versions, but sorted by numeric part
-        except version.InvalidVersion:
-            pass
-    # Completely unparseable versions, sort by string
-    return (2, original_ver)
+        return (0, name)
+    return (2 if parsed.is_prerelease else 3, parsed, name)
 
 
 if __name__ == "__main__":
     update_all_version_from_github_api()
-    versions = list(get_all_version())
-    version_tuples = []
-    for v in versions:
-        ver, is_valid, original = parse_version(v)
-        version_tuples.append((ver, is_valid, original))
-
-    # Sort using custom sorting key
-    sorted_versions = sorted(version_tuples, key=custom_version_sort_key, reverse=True)
-
+    versions = sorted(get_all_version(), key=version_sort_key, reverse=True)
     with open("versions.txt", "w", encoding="utf-8") as file:
-        for v_tuple in sorted_versions:
-            _, _, original = v_tuple
-            file.write(original + "\n")
+        for name in versions:
+            file.write(name + "\n")

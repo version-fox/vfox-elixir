@@ -64,9 +64,9 @@ On Windows a version name must end in `-elixir-otp-<N>`, for example `1.16.2-eli
 
 The hex.pm builds, which `VFOX_ELIXIR_MIRROR=hex` and `vfox search elixir hex` use, are for Linux and macOS. Install a name from the official installer, such as `1.16.2-elixir-otp-26`. See [platforms.md](platforms.md#windows).
 
-### `Elixir <version> has no pre-built build on hex.pm: it is a release line, and latest resolves to one.`
+### `Elixir <version> has no pre-built build on hex.pm: it is a rolling tag.`
 
-With `VFOX_ELIXIR_MIRROR=hex`, `latest` resolves to a release line such as `1.20-latest`, and hex.pm has no build for a release line. `vfox install` stops before the download. Name a build that `vfox search elixir hex` lists, such as `1.16.2-otp-26`, or unset `VFOX_ELIXIR_MIRROR` to build from source. See [mirror.md](mirror.md#names).
+Hex has no build for rolling tags such as `1.20-latest`. Choose a build from `vfox search elixir hex`, such as `1.16.2-otp-26`, or unset `VFOX_ELIXIR_MIRROR` to build the tag from source. `latest` selects the newest stable release in the regular list. See [mirror.md](mirror.md#names).
 
 ### `Warning: this name has no -otp-N suffix, so hex.pm does not say which Erlang/OTP the build is for. ...`
 
