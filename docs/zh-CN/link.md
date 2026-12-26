@@ -28,10 +28,12 @@ Linux 和 macOS：
 
 - `$HOME/.asdf/installs/elixir`：每个子目录，以目录名作为名字（asdf）。
 - `$MISE_DATA_DIR/installs/elixir`；未设置 `MISE_DATA_DIR` 时为 `$HOME/.local/share/mise/installs/elixir`：每个子目录，以目录名作为名字（mise）。
-- Homebrew：`/opt/homebrew/opt`、`/usr/local/opt`、`/home/linuxbrew/.linuxbrew/opt` 和 `$HOME/.linuxbrew/opt` 中的 Elixir keg，例如 `elixir`。keg 的文件放在 `libexec` 下，会先检查那里。名字取自 `VERSION` 文件中的版本，没有该文件时取 `lib/elixir/ebin/elixir.app` 中的版本。
+- Homebrew 的 Elixir keg 位于 `/opt/homebrew/opt`、`/usr/local/opt`、`/home/linuxbrew/.linuxbrew/opt` 或 `$HOME/.linuxbrew/opt`。插件依次检查 keg 下的 `libexec`、`lib/elixir` 和 keg 自身。当前配方会将 `bin/elixir` 链接到 `lib/elixir` 下的启动器。
 - `/usr/lib/elixir` 和 `/usr/local/lib/elixir`：它们本身就是安装目录，例如 Linux 包管理器装的 Elixir。
 - `/usr/local` 和 `/opt` 下的每个子目录。
 - `PATH` 上的 `elixir` 命令，解析符号链接之后的位置。
+
+对 asdf 和 mise，插件会跳过指向同级目录的符号链接，例如 mise 的 `1`、`1.16` 和 `global` 别名。通过 `mise link` 链接的外部安装仍会列出。
 
 Windows：
 
