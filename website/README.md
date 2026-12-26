@@ -33,6 +33,7 @@ Commit the sources and any npm dependency changes, including the lockfile. Pages
 
 1. Test both routes at phone and desktop widths. Switch OTP pairs and managers with the keyboard, then copy the command and check its version.
 2. Play all six chapters, choose the other caption track and open a copied chapter link. Check that switching languages restores the choices and pauses on the same frame.
-3. Block `site.js` and verify that native controls, both examples, the command transcript and the download remain usable. Block both video sources with scripts enabled and check that the transcript opens.
+3. At 568 × 320 and 844 × 390, open each language at `#tour`. Tap Play, then jump to 00:17 to select OTP 26.2.3. After each tap, check that the full picture, captions and seek bar fit without scrolling by hand.
+4. Block `site.js` and verify that native controls, both examples, the command transcript and the download remain usable. Block both video sources with scripts enabled and check that the transcript opens.
 
 Pages tests and builds pull requests, deploys main and refreshes from trusted main after a successful plugin publication, including tag releases.

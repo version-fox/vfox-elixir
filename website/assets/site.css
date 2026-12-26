@@ -101,6 +101,14 @@ button:focus-visible { outline-offset: 3px; }
 /* On narrow players, native controls push captions over the last terminal rows.
    Check the enhanced timeline too, since the static poster has controls. */
 .player { container-type: inline-size; }
+/* Keep the frame, the 80px caption allowance and the page's scroll inset
+   together in short landscape windows. Size the poster the same way. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .player {
+    width: min(100%, max(256px, (100svh - 112px) * 16 / 9));
+    margin-inline: auto;
+  }
+}
 @container (max-width: 900px) {
   .tour:has(.timeline:not([hidden])) .player video[controls]:not(:fullscreen) {
     --control-space: clamp(0px, 135px - 15cqw, 80px);
