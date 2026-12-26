@@ -339,7 +339,7 @@ function elixir_utils.windows_install_exe(version, dir)
 end
 
 --- Returns the SDK storage root from vfox's actual install path:
---- <root>/<plugin>/v-<version>/<plugin>-<version>. The directory's name is
+--- <root>/<SDK alias>/v-<version>/elixir-<version>. The root's name is
 --- irrelevant (storage.sdkPath can override VFOX_HOME/cache). Validate the
 --- layout rather than searching an unrelated ancestor in another plugin host.
 function elixir_utils.install_root(sdk_path)
@@ -351,12 +351,11 @@ function elixir_utils.install_root(sdk_path)
     if plugin_dir == nil then
         return nil
     end
-    local name = platform.basename(plugin_dir)
     local version = platform.basename(version_dir):match("^v%-(.+)$")
-    if version == nil or platform.basename(sdk_path) ~= name .. "-" .. version then
+    if version == nil or platform.basename(sdk_path) ~= "elixir-" .. version then
         return nil
     end
-    return platform.dirname(plugin_dir) or (plugin_dir == "/" .. name and "/" or nil)
+    return platform.dirname(plugin_dir) or (plugin_dir:match("^/[^/]+$") and "/" or nil)
 end
 
 --- The erlc files under root, sorted, without those in bootstrap/. OTP's

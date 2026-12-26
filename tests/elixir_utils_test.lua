@@ -96,6 +96,10 @@ check(
     "custom SDK root below an unrelated cache"
 )
 check(elixir_utils.install_root("/elixir/v-1.16.2/elixir-1.16.2"), "/", "filesystem root")
+check(elixir_utils.install_root("/opt/sdks/ex/v-1.16.2/elixir-1.16.2"), "/opt/sdks", "SDK alias")
+check(elixir_utils.install_root("/ex/v-1.16.2/elixir-1.16.2"), "/", "alias at filesystem root")
+check(elixir_utils.install_root("/opt/sdks/ex/v-1.16.2/elixir-1.16.3"), nil, "mismatched version")
+check(elixir_utils.install_root("/opt/sdks/ex/v-1.16.2/ex-1.16.2"), nil, "wrong plugin name")
 check(elixir_utils.install_root("/home/u/.local/share/mise/installs/elixir/1.16.2"), nil, "mise layout")
 check(elixir_utils.install_root("/var/cache/sdks/elixir/v-1.16.2/other"), nil, "non-vfox layout")
 
@@ -172,6 +176,17 @@ check(
 commands[custom_find] = {}
 check(elixir_utils.find_erlang_bin(custom_root), nil, "do not use unrelated ancestor Erlang")
 check(elixir_utils.find_erlang_bin("/home/u/.version-fox/cache"), nil, "not found")
+
+-- An alias changes the SDK directory, but not the name of the inner install.
+local alias_root = elixir_utils.install_root(custom_root .. "/ex/v-1.16.2/elixir-1.16.2")
+commands[custom_find] = { custom_root .. "/erlang/v-26.2.3/erlang-26.2.3/bin/erlc" }
+check(
+    elixir_utils.find_erlang_bin(alias_root),
+    custom_root .. "/erlang/v-26.2.3/erlang-26.2.3/bin",
+    "an alias still finds sibling Erlang"
+)
+commands[custom_find] = {}
+check(elixir_utils.find_erlang_bin(alias_root), nil, "alias ignores an unrelated ancestor cache")
 
 -- Without Erlang/OTP the error says what to install.
 local ok, err = pcall(function()
