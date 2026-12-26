@@ -216,15 +216,14 @@ function elixir_utils.hex_otp_release(version)
 end
 
 --- Fails for a hex.pm name that has no pre-built build, and returns the Erlang/OTP
---- release that the name names (see hex_otp_release), or nil. latest resolves to
---- a release line such as 1.20-latest, which hex.pm does not build, so the
---- install stops here, before the download (issue #27).
+--- release that the name names (see hex_otp_release), or nil. Reject explicit
+--- rolling tags such as 1.20-latest before the download (issue #27).
 function elixir_utils.check_hex_build(version)
     if string.match(version, "%-latest$") then
         error(
             "Elixir "
                 .. version
-                .. " has no pre-built build on hex.pm: it is a release line, and latest resolves to one. "
+                .. " has no pre-built build on hex.pm: it is a rolling tag. "
                 .. "Install a name that vfox search elixir hex lists, such as 1.16.2-otp-26, "
                 .. "or unset VFOX_ELIXIR_MIRROR to build it from source."
         )
