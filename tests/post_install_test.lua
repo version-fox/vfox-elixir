@@ -13,15 +13,18 @@
 -- limitations under the License.
 
 -- The build itself runs in tests/post_install_layouts.lua, which can run a
--- shell. Here the Erlang/OTP lookup finds nothing, and PostInstall must say so
--- before it tries to build.
+-- shell. Here we verify the compiler selection and command before make runs.
 local test = require("vfox.test")
 local plugin = test.load({ os = "linux", arch = "amd64", env = { HOME = "/home/u" } })
 
+local compilers = {}
 io.popen = function(command, mode)
+    local lines = command:find("find '/opt/sdks/erlang' ", 1, true) and compilers or {}
+    local index = 0
     return {
         read = function()
-            return nil
+            index = index + 1
+            return lines[index]
         end,
         close = function()
             return true
@@ -44,3 +47,33 @@ ok, err = pcall(function()
     })
 end)
 assert(not ok and tostring(err):find("cannot run in", 1, true), "space in path: " .. tostring(err))
+
+-- Pass the Elixir version through the hook and announce the compiler that
+-- make will actually see. OTP 29 is newer but cannot build Elixir 1.16.
+local path = "/opt/sdks/ex/v-1.16.2/elixir-1.16.2"
+local ctx = { sdkInfo = { elixir = { path = path, version = "1.16.2" } } }
+local bin = "/opt/sdks/erlang/v-26.2.5.21/erlang-26.2.5.21/release/bin"
+local unsupported = "/opt/sdks/erlang/v-29.0.6/erlang-29.0.6/release/bin/erlc"
+local events = {}
+local original_print = print
+print = function(message)
+    table.insert(events, message)
+end
+os.execute = function(command)
+    table.insert(events, command)
+    return 0
+end
+compilers = { bin .. "/erlc", unsupported }
+plugin:PostInstall(ctx)
+print = original_print
+assert(events[1] == "Using Erlang/OTP compiler: " .. bin .. "/erlc", tostring(events[1]))
+local expected = "cd '" .. path .. "' && PATH='" .. bin .. [[':"$PATH" make]]
+assert(events[2] == expected, tostring(events[2]))
+assert(#events == 2, "expected one compiler announcement and one make invocation")
+
+compilers = { unsupported }
+ok, err = pcall(function()
+    plugin:PostInstall(ctx)
+end)
+assert(not ok and tostring(err):find("1.16.2 requires Erlang/OTP 24 to 26", 1, true), tostring(err))
+assert(#events == 2, "must not run make with an unsupported OTP")

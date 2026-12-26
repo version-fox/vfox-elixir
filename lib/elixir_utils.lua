@@ -17,6 +17,7 @@
 --- the commands that build or install it, and the search for Erlang/OTP.
 local http = require("http")
 local platform = require("platform")
+local otp = require("otp")
 
 local elixir_utils = {}
 
@@ -358,46 +359,11 @@ function elixir_utils.install_root(sdk_path)
     return platform.dirname(plugin_dir) or (plugin_dir:match("^/[^/]+$") and "/" or nil)
 end
 
---- The erlc files under root, sorted, without those in bootstrap/. OTP's
---- bootstrap compiler runs without the make module, which Elixir's make needs,
---- so it is never used. Symbolic links count: a source build of vfox-erlang
---- puts its erl and erlc in release/bin as links.
-local function erlc_candidates(root)
-    local result = {}
-    local command = "find " .. platform.shell_quote(root) .. " -maxdepth 6 -name erlc 2>/dev/null | sort"
-    for _, path in ipairs(platform.lines(command)) do
-        if not path:find("/bootstrap/", 1, true) then
-            table.insert(result, path)
-        end
-    end
-    return result
-end
-
---- Returns the directory of an erlc installed under root, or nil. vfox-erlang
---- runs erl from release/bin for a source build, and a prebuilt install keeps
---- it in bin or lib/erlang/bin, so those come in that order. Where several
---- match, the last one in sorted order is taken, which is the highest version.
-local function erlc_under(root)
-    local candidates = erlc_candidates(root)
-    for _, suffix in ipairs({ "/release/bin/erlc", "/bin/erlc", "/lib/erlang/bin/erlc" }) do
-        local chosen
-        for _, path in ipairs(candidates) do
-            if path:sub(-#suffix) == suffix then
-                chosen = path
-            end
-        end
-        if chosen then
-            return platform.dirname(chosen)
-        end
-    end
-    return nil
-end
-
 --- Returns the directory that holds erlc, or nil. It looks on PATH first, then
 --- in the Erlang/OTP alongside this SDK (see install_root), then in
 --- mise's installs. Windows builds Elixir from its installer, which needs no
 --- erlc, so nothing is searched there.
-function elixir_utils.find_erlang_bin(root)
+function elixir_utils.find_erlang_bin(root, elixir)
     if platform.is_windows() then
         return nil
     end
@@ -407,11 +373,9 @@ function elixir_utils.find_erlang_bin(root)
         return platform.dirname(found)
     end
 
+    local groups = {}
     if root then
-        local bin = erlc_under(platform.join(root, "erlang"))
-        if bin then
-            return bin
-        end
+        table.insert(groups, { platform.join(root, "erlang") })
     end
 
     local mise = platform.env("MISE_DATA_DIR")
@@ -419,14 +383,20 @@ function elixir_utils.find_erlang_bin(root)
         mise = platform.child(platform.env("HOME"), ".local", "share", "mise")
     end
     if mise then
-        return erlc_under(platform.child(mise, "installs", "erlang"))
+        table.insert(groups, {
+            platform.child(mise, "installs", "erlang"),
+            platform.child(mise, "installs", "vfox-version-fox-vfox-erlang"),
+        })
     end
-    return nil
+    return otp.select(groups, elixir)
 end
 
 --- Returns the directory of erlc, or fails: Elixir is compiled with Erlang/OTP.
-function elixir_utils.require_erlang_bin(root)
-    local bin = elixir_utils.find_erlang_bin(root)
+function elixir_utils.require_erlang_bin(root, elixir)
+    local bin, reason = elixir_utils.find_erlang_bin(root, elixir)
+    if reason then
+        error(reason .. " Install a supported version or select erlc on PATH. See " .. ERLANG_DOCS)
+    end
     if bin == nil then
         error(
             "Erlang/OTP was not found, and Elixir is compiled with it. Install it first, for example "
@@ -434,6 +404,7 @@ function elixir_utils.require_erlang_bin(root)
                 .. ERLANG_DOCS
         )
     end
+    print("Using Erlang/OTP compiler: " .. platform.join(bin, "erlc"))
     return bin
 end
 

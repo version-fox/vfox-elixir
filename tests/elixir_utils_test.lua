@@ -121,7 +121,10 @@ check(elixir_utils.find_erlang_bin("/home/u/.version-fox/cache"), "/usr/local/bi
 
 -- In vfox's cache a source build's release/bin wins over bootstrap/, whatever
 -- the order of the list: OTP's bootstrap erl has no make module.
-local cache_find = "find '/home/u/.version-fox/cache/erlang' -maxdepth 6 -name erlc 2>/dev/null | sort"
+local function find_in(root)
+    return "find '" .. root .. [[' -maxdepth 6 -name erlc -exec test -f {} \; -exec test -x {} \; -print 2>/dev/null]]
+end
+local cache_find = find_in("/home/u/.version-fox/cache/erlang")
 local otp_root = "/home/u/.version-fox/cache/erlang/v-26.2.3/erlang-26.2.3"
 commands["command -v erlc 2>/dev/null"] = {}
 commands[cache_find] = {
@@ -153,7 +156,7 @@ commands[cache_find] = { prebuilt .. "/bin/erlc" }
 check(elixir_utils.find_erlang_bin("/home/u/.version-fox/cache"), prebuilt .. "/bin", "OTP-28.4.2 prebuilt")
 
 -- Where the cache holds only a bootstrap, mise's installs are searched.
-local mise_find = "find '/home/u/.local/share/mise/installs/erlang' -maxdepth 6 -name erlc 2>/dev/null | sort"
+local mise_find = find_in("/home/u/.local/share/mise/installs/erlang")
 commands[cache_find] = { otp_root .. "/bootstrap/bin/erlc" }
 commands[mise_find] = { "/home/u/.local/share/mise/installs/erlang/26.2.3/bin/erlc" }
 check(
@@ -164,10 +167,9 @@ check(
 
 commands[mise_find] = {}
 local custom_root = "/var/cache/sdks"
-local custom_find = "find '/var/cache/sdks/erlang' -maxdepth 6 -name erlc 2>/dev/null | sort"
+local custom_find = find_in("/var/cache/sdks/erlang")
 commands[custom_find] = { custom_root .. "/erlang/v-26.2.3/erlang-26.2.3/release/bin/erlc" }
-commands["find '/var/cache/erlang' -maxdepth 6 -name erlc 2>/dev/null | sort"] =
-    { "/var/cache/erlang/v-30.0/erlang-30.0/bin/erlc" }
+commands[find_in("/var/cache/erlang")] = { "/var/cache/erlang/v-30.0/erlang-30.0/bin/erlc" }
 check(
     elixir_utils.find_erlang_bin(custom_root),
     custom_root .. "/erlang/v-26.2.3/erlang-26.2.3/release/bin",
@@ -187,6 +189,50 @@ check(
 )
 commands[custom_find] = {}
 check(elixir_utils.find_erlang_bin(alias_root), nil, "alias ignores an unrelated ancestor cache")
+
+local function erlc(version, layout)
+    return string.format("%s/erlang/v-%s/erlang-%s/%s/erlc", custom_root, version, version, layout or "release/bin")
+end
+local function expect_compiler(elixir, paths, expected)
+    commands[custom_find] = paths
+    check(elixir_utils.find_erlang_bin(custom_root, elixir), expected:match("^(.*)/erlc$"), "compiler for " .. elixir)
+end
+
+-- Version and compatibility come before layout. Compare all numeric parts,
+-- even after the third, and use the preferred layout only to break ties.
+expect_compiler("1.17.3", { erlc("27.3.4.17"), erlc("27.3") }, erlc("27.3.4.17"))
+expect_compiler("1.19.5", { erlc("28.5"), erlc("28.5.0.7") }, erlc("28.5.0.7"))
+expect_compiler("1.16.2", { erlc("26.2.5.21"), erlc("29.0.6") }, erlc("26.2.5.21"))
+expect_compiler("1.16.2", { erlc("26.2.9"), erlc("OTP-26.2.10", "bin") }, erlc("OTP-26.2.10", "bin"))
+expect_compiler("1.16.2", { erlc("26.0-rc2"), erlc("26.0-rc3") }, erlc("26.0-rc3"))
+expect_compiler("1.16.2", { erlc("26.0-rc3"), erlc("26.0", "bin") }, erlc("26.0", "bin"))
+expect_compiler("1.16.2", { erlc("26.2.3", "bin"), erlc("26.2.3", "lib/erlang/bin") }, erlc("26.2.3", "bin"))
+expect_compiler("1.16.2", { erlc("custom"), erlc("24.0"), erlc("23.3") }, erlc("24.0"))
+expect_compiler("1.14.4", { erlc("25.3"), erlc("26.0") }, erlc("25.3"))
+expect_compiler("1.14.5", { erlc("25.3"), erlc("26.0") }, erlc("26.0"))
+expect_compiler("1.21.0-rc.0", { erlc("30.0"), erlc("29.0") }, erlc("29.0"))
+expect_compiler("1.20-latest", { erlc("30.0"), erlc("29.0") }, erlc("29.0"))
+expect_compiler("2.0.0", { erlc("30.2"), erlc("30.11") }, erlc("30.11"))
+
+-- A known compatible version in mise wins over an unsupported one in vfox.
+local mise_vfox = find_in("/home/u/.local/share/mise/installs/vfox-version-fox-vfox-erlang")
+local mise_otp = "/home/u/.local/share/mise/installs/vfox-version-fox-vfox-erlang/26.2.3/release/bin/erlc"
+commands[mise_vfox] = { mise_otp }
+commands[mise_find] = { "/home/u/.local/share/mise/installs/erlang/25.3/bin/erlc" }
+expect_compiler("1.16.2", { erlc("29.0.6"), erlc("custom") }, mise_otp)
+expect_compiler("1.16.2", { erlc("24.1") }, erlc("24.1"))
+commands["command -v erlc 2>/dev/null"] = { "/chosen/bin/erlc" }
+expect_compiler("1.16.2", { erlc("26.2.3") }, "/chosen/bin/erlc")
+commands["command -v erlc 2>/dev/null"] = {}
+commands[mise_find] = {}
+commands[mise_vfox] = {}
+commands[custom_find] = { erlc("23.1"), erlc("29.0.6"), erlc("29.0-rc3") }
+local compatible, why = pcall(function()
+    elixir_utils.require_erlang_bin(custom_root, "1.16.2")
+end)
+assert(not compatible and tostring(why):find("1.16.2 requires Erlang/OTP 24 to 26", 1, true), tostring(why))
+assert(tostring(why):find("23.1", 1, true) and tostring(why):find("29.0.6", 1, true), tostring(why))
+assert(tostring(why):find("29.0-rc3", 1, true), "incompatible release candidate: " .. tostring(why))
 
 -- Without Erlang/OTP the error says what to install.
 local ok, err = pcall(function()
