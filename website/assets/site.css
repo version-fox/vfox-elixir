@@ -99,11 +99,11 @@ button:focus-visible { outline-offset: 3px; }
 .player { position: relative; overflow: hidden; background: var(--screen); border-radius: var(--radius); }
 .player video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
 /* On narrow players, native controls push captions over the last terminal rows.
-   Keep the 16:9 image at the top and give the controls space below it. */
+   Check the enhanced timeline too, since the static poster has controls. */
 .player { container-type: inline-size; }
-@container (max-width: 800px) {
-  .player video[controls]:not(:fullscreen) {
-    --control-space: clamp(0px, 120px - 15cqw, 80px);
+@container (max-width: 900px) {
+  .tour:has(.timeline:not([hidden])) .player video[controls]:not(:fullscreen) {
+    --control-space: clamp(0px, 135px - 15cqw, 80px);
     height: calc(56.25cqw + var(--control-space));
     object-fit: contain;
     object-position: center top;
