@@ -14,6 +14,8 @@ python3 website/build.py
 npx --yes http-server@14.1.1 _site -a 127.0.0.1 -p 8080 -c-1
 ```
 
+After building, run `python3 website/check_copy.py` to check both languages in headless Chrome. Set `CHROME_BIN` to your Chrome executable if `google-chrome` is unavailable. The check controls clipboard responses in a temporary copy of the site. It exercises delayed permissions, manual selection and chapter links without changing the system clipboard.
+
 Open [Chinese](http://127.0.0.1:8080/) and [English](http://127.0.0.1:8080/en/). The build reads the plugin and minimum runtime versions from `metadata.lua`. Use `--base-url` to preview another deployment URL.
 
 ## Keep commands, captions and art in sync
