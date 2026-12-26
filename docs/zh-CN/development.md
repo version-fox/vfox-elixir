@@ -84,7 +84,7 @@ go run github.com/yuin/gopher-lua/cmd/glua@v1.1.1 tests/post_install_layouts.lua
 
 ## 网站
 
-文档网站位于 `website/`，用 Python 标准库构建，见 [website/README.md](../../website/README.md)。
+Pages 先用 Node.js 和 FFmpeg 生成演示视频，再用 Python 从 `website/` 构建中英文站点。具体步骤见 [website/README.md](../../website/README.md)。
 
 ## 编写文档
 

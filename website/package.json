@@ -1,0 +1,7 @@
+{
+  "name": "vfox-elixir-website",
+  "private": true,
+  "dependencies": {
+    "@napi-rs/canvas": "0.1.80"
+  }
+}
