@@ -310,11 +310,32 @@ function elixir_utils.windows_install_command(installer, dir)
     return '"' .. installer .. '" /S /D=' .. dir
 end
 
---- Downloads the installer of a Windows version, runs it silently into dir and
---- removes the installer afterwards.
+--- Match exactly one entry in GitHub's companion .sha256sum file. Releases
+--- use both LF and CRLF. Reject checksums for other assets of the release.
+local function installer_checksum(url)
+    local sidecar = url .. ".sha256sum"
+    local body = elixir_utils.fetch(sidecar, "the Windows installer checksum")
+    local digest, file = platform.trim(body):match("^(%x+)[ \t]+%*?(%S+)$")
+    local expected = checksum_of(digest)
+    if not expected or file ~= platform.basename(url) then
+        error("Invalid SHA-256 for the Elixir installer in " .. sidecar)
+    end
+    return expected
+end
+
+--- Quote the literal path for PowerShell, then the whole expression for cmd.
+local function installer_sha256(path)
+    local literal = "'" .. path:gsub("'", "''") .. "'"
+    local expression = "(Get-FileHash -Algorithm SHA256 -LiteralPath " .. literal .. " -ErrorAction Stop).Hash"
+    local command = "powershell.exe -NoProfile -NonInteractive -Command " .. platform.shell_quote(expression)
+    return checksum_of(platform.first_line(command))
+end
+
+--- Verify the downloaded installer before running it silently into dir.
 function elixir_utils.windows_install_exe(version, dir)
     elixir_utils.check_windows_version(version)
     local url = elixir_utils.windows_download_url(version)
+    local expected = installer_checksum(url)
     local download_dir = RUNTIME.pluginDirPath or os.getenv("TEMP") or "."
     local installer = platform.join(download_dir, version .. ".exe")
 
@@ -323,8 +344,19 @@ function elixir_utils.windows_install_exe(version, dir)
     print("to:\t" .. installer)
     local err = http.download_file({ url = url }, installer)
     if err ~= nil then
+        os.remove(installer)
         error("Downloading the installer failed: " .. url .. ": " .. tostring(err))
     end
+
+    local actual = installer_sha256(installer)
+    if actual ~= expected then
+        os.remove(installer)
+        if actual == nil then
+            error("Could not compute SHA-256 for " .. installer .. " with PowerShell Get-FileHash.")
+        end
+        error("SHA-256 mismatch for " .. url .. ": expected " .. expected .. ", got " .. actual)
+    end
+    print("Verified installer SHA-256: " .. actual)
 
     local command = elixir_utils.windows_install_command(installer, dir)
     print("install cmd: " .. command)
