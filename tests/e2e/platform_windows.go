@@ -96,9 +96,20 @@ func newFakeInstall(userHome, otp string) fakeInstall {
 	}
 }
 
-// installOfficialElixir installs an official Elixir installer build, and checks
-// that the install output names the installer that was downloaded. Then it runs
-// hello.ex with it.
+// Both Windows installs must verify the downloaded file before launching it.
+func checkInstaller(t *testing.T, output, installer string) {
+	t.Helper()
+
+	if !strings.Contains(output, installer) {
+		t.Fatalf("the install output does not name the installer %s\n--- output ---\n%s", installer, output)
+	}
+	verified := strings.Index(output, "Verified installer SHA-256: ")
+	if verified < 0 || strings.Index(output, "install cmd: ") < verified {
+		t.Fatalf("expected SHA-256 verification before the installer ran\n--- output ---\n%s", output)
+	}
+}
+
+// installOfficialElixir installs an official Elixir build and runs hello.ex.
 func (s *suite) installOfficialElixir(t *testing.T) {
 	t.Helper()
 
@@ -109,10 +120,7 @@ func (s *suite) installOfficialElixir(t *testing.T) {
 	}
 	spec := "elixir@" + version
 	result := s.downloadVfox(t, nil, "install", "-y", spec)
-	if !strings.Contains(result.output(), installer) {
-		t.Fatalf("the install output does not name the installer %s\n--- output ---\n%s",
-			installer, result.output())
-	}
+	checkInstaller(t, result.output(), installer)
 	s.runHello(t, spec)
 }
 
@@ -171,10 +179,7 @@ func (s *suite) installSpacedHome(t *testing.T) {
 	extra := map[string]string{"VFOX_HOME": home}
 	s.downloadVfox(t, extra, "add", "--source", s.pluginZip, "elixir")
 	result := s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
-	if !strings.Contains(result.output(), installer) {
-		t.Fatalf("the install output does not name the installer %s\n--- output ---\n%s",
-			installer, result.output())
-	}
+	checkInstaller(t, result.output(), installer)
 	sdk := filepath.Join(home, "cache", "elixir", "v-"+version, "elixir-"+version)
 	for _, file := range []string{"VERSION", filepath.Join("bin", "elixir.bat")} {
 		if !pathExists(filepath.Join(sdk, file)) {

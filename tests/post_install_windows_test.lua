@@ -20,31 +20,88 @@ local plugin = test.load({
     env = { USERPROFILE = "C:\\Users\\u" },
 })
 
--- The download succeeds without a network, and os.execute returns 3, as a failed
--- installer would. The stubs are set after test.load, which sets up the modules.
--- The commands go into a table, which the closure can keep writing to.
-local commands = {}
+-- Keep the verifier, installer and cleanup calls separate. The offline VM has
+-- no subprocesses, so supply PowerShell's output for the downloaded file.
+local url = "https://github.com/elixir-lang/elixir/releases/download/v1.19.5/elixir-otp-26.exe"
+local digest = "0b586be73836aa61e83650fafc404f7f9c727faf07d2d4928a3534ec1202746f"
+local checksum = digest .. "  elixir-otp-26.exe\r\n"
+local ctx = {
+    sdkInfo = {
+        elixir = {
+            path = "C:\\Users\\u\\cache\\elixir\\v-1.19.5-elixir-otp-26\\elixir-1.19.5-elixir-otp-26",
+            version = "1.19.5-elixir-otp-26",
+        },
+    },
+}
 local http = require("http")
+local result = {}
+http.get = function(request)
+    assert(request.url == url .. ".sha256sum", "wrong checksum URL")
+    return { status_code = result.status or 200, body = result.body }
+end
 http.download_file = function(request, path)
-    return nil
+    assert(request.url == url, "wrong installer URL")
+    result.download = path
+    return result.download_error
+end
+io.popen = function(command)
+    assert(command:find("SHA256]::Create().ComputeHash(", 1, true), "wrong digest command: " .. command)
+    assert(command:find("OpenRead('" .. result.download:gsub("'", "''") .. "')", 1, true), "wrong installer path")
+    local line = result.hash
+    return {
+        read = function()
+            local value = line
+            line = nil
+            return value
+        end,
+        close = function()
+            return true
+        end,
+    }
 end
 os.execute = function(command)
-    table.insert(commands, command)
-    return 3
+    table.insert(result.commands, command)
+    return result.exit or 0
 end
+os.remove = function(path)
+    result.removed = path
+    return true
+end
+
+local function run(case, expected_error)
+    result = case
+    result.commands = {}
+    local ok, err = pcall(function()
+        plugin:PostInstall(ctx)
+    end)
+    assert(result.download == result.removed, "a partial or complete installer was left on disk")
+    if not expected_error then
+        assert(ok, tostring(err))
+    else
+        assert(not ok and tostring(err):find(expected_error, 1, true), expected_error .. ": " .. tostring(err))
+    end
+    return tostring(err)
+end
+
+run({ body = checksum, hash = digest:upper() })
+assert(#result.commands == 1 and result.commands[1]:find('" /S /D=', 1, true), "verified installer runs silently once")
 
 -- A failed installer stops the install with a message that names no exit code:
 -- the value of os.execute is not the installer's exit status (issue #37).
-local ok, err = pcall(function()
-    plugin:PostInstall({
-        sdkInfo = {
-            elixir = {
-                path = "C:\\Users\\u\\cache\\elixir\\v-1.19.5-elixir-otp-26\\elixir-1.19.5-elixir-otp-26",
-                version = "1.19.5-elixir-otp-26",
-            },
-        },
-    })
-end)
-assert(not ok and tostring(err):find("Elixir installer failed", 1, true), "failing installer: " .. tostring(err))
-assert(not tostring(err):find("exit code", 1, true), "the message names an exit code: " .. tostring(err))
-assert(#commands == 1 and commands[1]:find('" /S /D=', 1, true), "the installer runs silently once")
+local err = run({ body = checksum, hash = digest, exit = 3 }, "Elixir installer failed")
+assert(not err:find("exit code", 1, true), "the message names an exit code: " .. err)
+assert(#result.commands == 1 and result.commands[1]:find('" /S /D=', 1, true), "the installer runs silently once")
+
+run({ body = checksum, hash = string.rep("0", 64) }, "SHA-256 mismatch")
+assert(result.download and #result.commands == 0, "mismatched installer must not run")
+run({ body = checksum }, "Could not compute SHA-256")
+assert(result.download and #result.commands == 0, "unverified installer must not run")
+run({ body = checksum, download_error = "interrupted" }, "Downloading the installer failed")
+assert(result.download and #result.commands == 0, "partial installer must not run")
+
+for _, body in ipairs({ digest .. "  other.exe", digest:sub(2) .. "  elixir-otp-26.exe", checksum .. checksum }) do
+    run({ body = body }, "Invalid SHA-256")
+    assert(not result.download and #result.commands == 0, "invalid checksum must stop the download")
+end
+run({ status = 404 }, "HTTP status 404")
+assert(not result.download and #result.commands == 0, "missing checksum must stop the download")
