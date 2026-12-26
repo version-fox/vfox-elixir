@@ -72,13 +72,13 @@ jobs:
           
           mise install vfox:version-fox/vfox-erlang@26.2.3
           mise use -g vfox:version-fox/vfox-erlang@26.2.3
-          eval "$(mise env)"
-          which erl
-          which erlc
 
+          # Run the documented install without refreshing PATH first (#53).
           mise install vfox-elixir-ci@1.16.2
           mise use -g vfox-elixir-ci@1.16.2
           eval "$(mise env)"
+          which erl
+          which erlc
           elixirc -v
           cd assets
           elixir hello.ex
@@ -93,13 +93,13 @@ jobs:
           
           mise install vfox:version-fox/vfox-erlang@26.2.3
           mise use -g vfox:version-fox/vfox-erlang@26.2.3
-          eval "$(mise env)"
-          which erl
-          which erlc
 
+          # Run the documented install without refreshing PATH first (#53).
           mise install vfox-elixir-ci@1.16.2
           mise use -g vfox-elixir-ci@1.16.2
           eval "$(mise env)"
+          which erl
+          which erlc
           elixirc -v
           cd assets
           elixir hello.ex

@@ -40,10 +40,13 @@ brew install autoconf libxslt fop wxwidgets openssl
 
 ## 选择兼容的版本
 
-Elixir 只支持部分 Erlang/OTP 版本。以下是 Elixir 1.16.2 的官方兼容表（2026-11-23 核对）：
+请使用 [Elixir 支持的 Erlang/OTP 版本](https://hexdocs.pm/elixir/compatibility-and-deprecations.html#between-elixir-and-erlang-otp)。下表列出近期版本的兼容范围，包括 [1.21 候选版本](https://hexdocs.pm/elixir/1.21.0-rc.0/compatibility-and-deprecations.html#between-elixir-and-erlang-otp)。
 
 | Elixir | 支持的 Erlang/OTP |
 | --- | --- |
+| 1.20 和 1.21 | 27 到 29 |
+| 1.19 | 26 到 28 |
+| 1.17 和 1.18 | 25 到 27 |
 | 1.16 | 24 到 26 |
 | 1.15 | 24 到 26 |
 | 1.14 | 23 到 25，从 v1.14.5 起支持 26 |
@@ -54,13 +57,15 @@ Elixir 名字中的 OTP 编号（`-otp-26`、`-elixir-otp-26`）必须与你运�
 
 ## 插件如何找到 erlc
 
-源码构建需要一个 `erlc`。插件按以下顺序查找，使用第一个找到的：
+源码构建需要一个 `erlc`。插件会在运行 `make` 前打印所选编译器的路径，并在构建期间把它所在的目录放到 `PATH` 最前面。
 
-1. `PATH` 上的 `erlc`。这包括 `vfox use -g` 放到 `PATH` 上的 Erlang/OTP，以及 `PATH` 上其他的 `erlc`。
-2. 与 Elixir 位于同一个 vfox SDK 安装根目录的 Erlang/OTP：已配置 `storage.sdkPath` 时查找 `<storage.sdkPath>/erlang`，否则查找 `<VFOX_HOME>/cache/erlang` 下的 `erlc`，最多六层目录。`vfox install erlang@26.2.3` 把 Erlang/OTP 装在这里。源码构建的 `erlc` 在 `release/bin` 中，优先使用；然后是 `bin` 和 `lib/erlang/bin`，预编译安装把它放在那里。OTP 的 `bootstrap` 目录从不使用，因为它的 Erlang/OTP 没有 `make` 模块。`<VFOX_HOME>` 是 vfox 的主目录。
-3. mise 的 Erlang/OTP 安装：`$MISE_DATA_DIR/installs/erlang`；未设置 `MISE_DATA_DIR` 时为 `~/.local/share/mise/installs/erlang`，最多查找六层目录。
+1. 如果 `PATH` 上已有 `erlc`，插件会使用你选定的版本。请自行确认兼容性。
+2. 否则，插件会在 Elixir 所在的 vfox SDK 安装根目录中查找兼容版本，Elixir 使用别名时也一样。已配置 `storage.sdkPath` 时查找 `<storage.sdkPath>/erlang`，否则查找 `<VFOX_HOME>/cache/erlang`。
+3. 如果 vfox 中没有已知兼容的版本，插件会查找 mise 数据目录下的 `installs/erlang` 和 `installs/vfox-version-fox-vfox-erlang`。数据目录由 `$MISE_DATA_DIR` 指定，默认为 `~/.local/share/mise`。
 
-找到的 `erlc` 所在目录会在运行 `make` 时放到 `PATH` 最前面。如果都找不到，安装会报错停止，见 [troubleshooting.md](troubleshooting.md)。
+每一步都选择兼容的最高版本。例如，Elixir 1.16.2 会从 OTP 26.2、26.2.5.21 和 29.0.6 中选择 26.2.5.21。同一版本优先使用 `release/bin`，其次是 `bin` 和 `lib/erlang/bin`。OTP 的 `bootstrap` 没有 `make` 模块，插件不会使用它。
+
+如果插件还不知道该 Elixir 版本的兼容范围，就会发出警告并选取版本号最高的 OTP。只有没有其他合适版本时，插件才会使用无法识别版本号的 OTP，并发出警告。如果找到的版本全都不兼容，错误信息会列出这些版本和支持范围。如果找不到编译器，请参阅 [troubleshooting.md](troubleshooting.md)。
 
 Hex 预编译包的安装不查找 `erlc`，但运行 Elixir 时仍需要 `erl`。
 

@@ -28,8 +28,8 @@ PLUGIN.license = "Apache 2.0"
 PLUGIN.description =
     "Elixir vfox plugin, support for managing multiple Elixir language versions in Windows & Unix-like system."
 
---- Erlang/OTP must be on PATH when compiling Elixir from source.
-PLUGIN.depends = { "erlang" }
+--- Ask mise to expose the selected compiler for either Erlang backend.
+PLUGIN.depends = { "erlang", "vfox:version-fox/vfox-erlang" }
 
 --- !!! OPTIONAL !!!
 --[[
