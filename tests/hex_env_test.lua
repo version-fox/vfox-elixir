@@ -114,6 +114,15 @@ check(#stderr_writes, 0, "search writes no hint to standard error")
 local release = plugin:PreInstall({ version = "1.16.2-otp-26" })
 check(release.url, "https://builds.hex.pm/builds/elixir/v1.16.2-otp-26.zip", "release zip")
 check(release.version, "1.16.2-otp-26", "release name")
+local copy = sdk("hexcopy")
+copy.sdkInfo.elixir.note = release.note
+check(
+    warned(printed_by(function()
+        plugin:PostInstall(copy)
+    end)),
+    false,
+    "--as does not hide the OTP suffix of the build"
+)
 local branch = plugin:PreInstall({ version = "main-otp-26" })
 check(branch.url, "https://builds.hex.pm/builds/elixir/main-otp-26.zip", "branch zip")
 

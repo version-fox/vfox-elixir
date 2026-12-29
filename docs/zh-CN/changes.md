@@ -8,6 +8,7 @@
 
 ### 修复
 
+- 使用 `vfox install elixir@<版本> --as <名称>` 时，插件按实际版本选择 Windows 安装器和 Erlang/OTP 编译器，并检查 hex.pm 构建的 OTP 后缀（#69）。
 - 源码构建在与 Elixir 相同的 SDK 安装根目录查找 Erlang/OTP，并提示正确的路径配置项（#48）。
 - 修正 vfox 1.1.1 及以前版本的搜索缓存说明（#47）。
 

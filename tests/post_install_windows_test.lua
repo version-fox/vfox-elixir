@@ -86,6 +86,15 @@ end
 run({ body = checksum, hash = digest:upper() })
 assert(#result.commands == 1 and result.commands[1]:find('" /S /D=', 1, true), "verified installer runs silently once")
 
+-- vfox changes version to the copy name, but the installer and its checksum still belong to the release.
+local original = ctx.sdkInfo.elixir
+local release = plugin:PreInstall({ version = original.version })
+local copy = [[C:\Users\u\cache\elixir\v-myex\elixir-myex]]
+ctx.sdkInfo.elixir = { path = copy, version = "myex", note = release.note }
+run({ body = checksum, hash = digest })
+assert(result.commands[1]:find("/D=" .. copy, 1, true), "install into the copy directory")
+ctx.sdkInfo.elixir = original
+
 -- A failed installer stops the install with a message that names no exit code:
 -- the value of os.execute is not the installer's exit status (issue #37).
 local err = run({ body = checksum, hash = digest, exit = 3 }, "Elixir installer failed")

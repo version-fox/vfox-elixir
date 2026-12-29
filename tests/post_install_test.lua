@@ -71,9 +71,14 @@ local expected = "cd '" .. path .. "' && PATH='" .. bin .. [[':"$PATH" make]]
 assert(events[2] == expected, tostring(events[2]))
 assert(#events == 2, "expected one compiler announcement and one make invocation")
 
+-- A named copy must use the same compiler in its own directory.
+local copy = "/opt/sdks/ex/v-old/elixir-old"
+plugin:PostInstall({ sdkInfo = { elixir = { path = copy, version = "old", note = "1.16.2" } } })
+assert(events[3] == "cd '" .. copy .. "' && PATH='" .. bin .. [[':"$PATH" make]], tostring(events[3]))
+
 compilers = { unsupported }
 ok, err = pcall(function()
     plugin:PostInstall(ctx)
 end)
 assert(not ok and tostring(err):find("1.16.2 requires Erlang/OTP 24 to 26", 1, true), tostring(err))
-assert(#events == 2, "must not run make with an unsupported OTP")
+assert(#events == 3, "must not run make with an unsupported OTP")

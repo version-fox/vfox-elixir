@@ -30,38 +30,27 @@ function PLUGIN:PreInstall(ctx)
 
     print("You will install the elixir version is " .. elixir_version)
 
+    -- vfox replaces version with the copy name for --as, but passes note unchanged to PostInstall.
+    local install = { version = elixir_version, note = elixir_version }
     if elixirUtils.use_hex_mirror() then
         elixirUtils.check_hex_mirror_platform()
         local otp_release = elixirUtils.check_hex_build(elixir_version)
-        local hex_url = elixirUtils.get_hex_prebuild_url(elixir_version)
+        install.url = elixirUtils.get_hex_prebuild_url(elixir_version)
         -- builds.txt publishes the SHA-256 of the zip. vfox checks the zip against it before it unpacks
         -- it. nil, for a build that the index has no value for, makes vfox warn and skip the check.
-        local sha256 = elixirUtils.get_hex_prebuild_sha256(elixir_version)
-        print("Download URL: " .. hex_url)
+        install.sha256 = elixirUtils.get_hex_prebuild_sha256(elixir_version)
+        print("Download URL: " .. install.url)
         -- The warning for a name without an OTP suffix is printed by PostInstall,
         -- once the build is downloaded: here the name may not exist (issue #35).
         if otp_release then
             print("This build needs Erlang/OTP " .. otp_release .. ".")
         end
-        return {
-            version = elixir_version,
-            url = hex_url,
-            sha256 = sha256,
-        }
-    end
-
-    if platform.is_windows() then
+    elseif platform.is_windows() then
         elixirUtils.check_windows_version(elixir_version)
-        return {
-            version = elixir_version,
-        }
+    else
+        elixirUtils.check_version_existence(elixir_version)
+        install.url = "https://github.com/elixir-lang/elixir/archive/refs/tags/v" .. elixir_version .. ".tar.gz"
+        print("Download URL: " .. install.url)
     end
-
-    elixirUtils.check_version_existence(elixir_version)
-    local download_url = "https://github.com/elixir-lang/elixir/archive/refs/tags/v" .. elixir_version .. ".tar.gz"
-    print("Download URL: " .. download_url)
-    return {
-        version = elixir_version,
-        url = download_url,
-    }
+    return install
 end

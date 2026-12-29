@@ -25,18 +25,22 @@ local platform = require("platform")
 function PLUGIN:PostInstall(ctx)
     local sdkInfo = ctx.sdkInfo["elixir"]
     local path = sdkInfo.path
+    local release = sdkInfo.note
+    if release == nil or release == "" then
+        release = sdkInfo.version
+    end
 
     if elixirUtils.use_hex_mirror() then
-        elixirUtils.warn_hex_build_without_otp(sdkInfo.version)
+        elixirUtils.warn_hex_build_without_otp(release)
         return
     end
 
     if platform.is_windows() then
-        return elixirUtils.windows_install_exe(sdkInfo.version, path)
+        return elixirUtils.windows_install_exe(release, path)
     end
 
     elixirUtils.check_build_path(path)
-    local erlang_bin = elixirUtils.require_erlang_bin(elixirUtils.install_root(path), sdkInfo.version)
+    local erlang_bin = elixirUtils.require_erlang_bin(elixirUtils.install_root(path), release)
     -- The value of os.execute is not make's exit status (issue #37), so the message prints no number.
     local status = os.execute(elixirUtils.build_command(path, erlang_bin))
     if status ~= 0 then

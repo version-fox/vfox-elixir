@@ -8,6 +8,7 @@ What changed in each release, as a user notices it.
 
 ### Fixed
 
+- `vfox install elixir@<version> --as <name>` uses the requested release for the Windows installer, Erlang/OTP compiler selection and hex.pm build warnings (#69).
 - Find Erlang/OTP alongside Elixir under the configured SDK storage root, and give the correct path guidance for source builds (#48).
 - Document the search cache behavior of vfox 1.1.1 and earlier versions (#47).
 

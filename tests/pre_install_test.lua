@@ -38,6 +38,7 @@ end
 answers[TAG .. "v1.16.2"] = { status_code = 200, body = "" }
 local result = plugin:PreInstall({ version = "1.16.2" })
 check(result.version, "1.16.2", "version")
+check(result.note, "1.16.2", "release for compiler selection under --as")
 check(result.url, "https://github.com/elixir-lang/elixir/archive/refs/tags/v1.16.2.tar.gz", "tarball")
 
 -- A release-candidate tag keeps its suffix.
