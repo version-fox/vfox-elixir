@@ -62,3 +62,9 @@ ok, err = pcall(function()
     plugin:PreInstall({})
 end)
 assert(not ok and tostring(err):find("You must provide a version number", 1, true), "no version: " .. tostring(err))
+
+-- Never treat part of a version as a URL or directory separator, even on a mirror.
+for _, name in ipairs({ "1.16/path", [[1.16\path]], "1.16?build", "1.16%20", "..", "1.16\n" }) do
+    ok, err = pcall(plugin.PreInstall, plugin, { version = name })
+    assert(not ok and tostring(err):find("Invalid Elixir version", 1, true), "invalid version: " .. name)
+end

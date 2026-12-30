@@ -114,3 +114,13 @@ for _, body in ipairs({ digest .. "  other.exe", digest:sub(2) .. "  elixir-otp-
 end
 run({ status = 404 }, "HTTP status 404")
 assert(not result.download and #result.commands == 0, "missing checksum must stop the download")
+
+-- PostInstall can also be called directly by another plugin host. Refuse unsafe
+-- installer names and unquoted NSIS destinations before writing any file.
+ctx.sdkInfo.elixir = { path = copy, version = [[1.19\other-elixir-otp-26]] }
+run({}, "does not match")
+for _, path in ipairs({ [[C:\sdk&tools]], [[C:\%CACHE%]], [[C:\sdk^dir]], [[C:\sdk!dir]] }) do
+    ctx.sdkInfo.elixir = { path = path, version = original.version }
+    run({ body = checksum, hash = digest }, "install path")
+    assert(not result.download and #result.commands == 0, "unsafe NSIS path: " .. path)
+end

@@ -33,6 +33,9 @@ on:
     # Runs at 12am UTC
     - cron: '0 0 * * *'
 
+permissions:
+  contents: read
+
 jobs:
   mise_e2e_tests:
     strategy:
@@ -42,25 +45,17 @@ jobs:
         os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - name: Install mise (Unix-like)
-        if: runner.os != 'Windows'
-        run: |
-          curl https://mise.run | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Verify mise installation (Unix-like)
-        if: runner.os != 'Windows'
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          mise --version
+      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+        with:
+          install: false
+          cache: false
 
       - name: Link local Elixir plugin for PR validation
-        if: runner.os != 'Windows'
-        run: |
-          export PATH="$HOME/.local/bin:$PATH"
-          mise plugins link vfox-elixir-ci "$GITHUB_WORKSPACE"
+        run: mise plugins link vfox-elixir-ci "$GITHUB_WORKSPACE"
 
       - name: Install Erlang/OTP & Elixir via mise (Linux)
         if: runner.os == 'Linux'
@@ -68,8 +63,7 @@ jobs:
           sudo apt-get update -y
           sudo apt-get -y install build-essential autoconf m4 libncurses-dev libssl-dev libssh-dev unixodbc-dev xsltproc fop libxml2-utils openjdk-11-jdk
           export MAKEFLAGS=-j4
-          export PATH="$HOME/.local/bin:$PATH"
-          
+
           mise install vfox:version-fox/vfox-erlang@26.2.3
           mise use -g vfox:version-fox/vfox-erlang@26.2.3
 
@@ -89,8 +83,7 @@ jobs:
         run: |
           brew install autoconf libxslt fop wxwidgets openssl
           export MAKEFLAGS=-j4
-          export PATH="$HOME/.local/bin:$PATH"
-          
+
           mise install vfox:version-fox/vfox-erlang@26.2.3
           mise use -g vfox:version-fox/vfox-erlang@26.2.3
 

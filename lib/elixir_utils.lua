@@ -83,10 +83,15 @@ function elixir_utils.fetch(url, what)
     return body
 end
 
+--- A version must be one URL and file name component, including on hex.pm.
+function elixir_utils.is_version_name(name)
+    return type(name) == "string" and name:match("^%w[%w._+%-]*$") ~= nil
+end
+
 --- The version named by a line of the release lists: the whole line, one name
 --- such as 1.16.2, 1.20.0-rc.6 or 1.20-latest. Returns nil for any other line.
 local function release_line(text)
-    if string.match(text, "^%d[%w%.%-_+]*$") then
+    if elixir_utils.is_version_name(text) and text:match("^%d") then
         return text
     end
     return nil
@@ -102,7 +107,7 @@ end
 --- build (40 hex digits) and the rest of the line. Returns nil for any other line.
 local function hex_build_line(text)
     local name, commit = text:match("^(%S+)%s+(%x+)%s")
-    if name and #commit == 40 and is_hex_name(name) then
+    if elixir_utils.is_version_name(name) and #commit == 40 and is_hex_name(name) then
         return name
     end
     return nil
@@ -274,8 +279,8 @@ end
 --- suffix: 1.19.0-rc.2-elixir-otp-28 is release 1.19.0-rc.2. Returns nil for any
 --- other name.
 function elixir_utils.windows_installer_parts(version)
-    local release, otp = string.match(version, "^(%d.*)%-elixir%-otp%-(%d+)$")
-    if release == nil then
+    local release, otp = string.match(version, "^(.+)%-elixir%-otp%-(%d+)$")
+    if not release_line(release) then
         return nil
     end
     return release, "elixir-otp-" .. otp .. ".exe"
@@ -307,6 +312,10 @@ end
 --- spaces (a VFOX_HOME under C:\Users\John Doe). /D= comes last and unquoted,
 --- as NSIS requires.
 function elixir_utils.windows_install_command(installer, dir)
+    -- cmd.exe can expand variables even inside quotes, including in the PowerShell hash command.
+    if installer:find('[%c"%%!]') or dir:find('[%c"%%!^&|<>()]') then
+        error("The Windows install path contains a cmd.exe metacharacter. Choose a different plugin or SDK path.")
+    end
     return '"' .. installer .. '" /S /D=' .. dir
 end
 
@@ -338,9 +347,10 @@ end
 function elixir_utils.windows_install_exe(version, dir)
     elixir_utils.check_windows_version(version)
     local url = elixir_utils.windows_download_url(version)
-    local expected = installer_checksum(url)
     local download_dir = RUNTIME.pluginDirPath or os.getenv("TEMP") or "."
     local installer = platform.join(download_dir, version .. ".exe")
+    local command = elixir_utils.windows_install_command(installer, dir)
+    local expected = installer_checksum(url)
 
     print("Downloading installer...")
     print("from:\t" .. url)
@@ -361,7 +371,6 @@ function elixir_utils.windows_install_exe(version, dir)
     end
     print("Verified installer SHA-256: " .. actual)
 
-    local command = elixir_utils.windows_install_command(installer, dir)
     print("install cmd: " .. command)
     -- The value of os.execute is not the installer's exit status (issue #37), so the message prints no number.
     local status = os.execute(command)

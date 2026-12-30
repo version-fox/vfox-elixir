@@ -69,6 +69,8 @@ What to know:
 - The installer does not change `PATH`. The plugin adds `<path>\bin` through vfox's environment.
 - Hex prebuilt packages are not available. `VFOX_ELIXIR_MIRROR=hex` and `vfox search elixir hex` are refused, see [mirror.md](mirror.md).
 
+Spaces in the Windows paths are fine. Keep control characters and `" % !` out of the plugin directory (`VFOX_HOME`) and the SDK path. The installer requires an unquoted `/D=` argument, so the SDK path must also avoid `^ & | < > ( )`. If you see the `cmd.exe metacharacter` error, check `VFOX_HOME` and `storage.sdkPath` before retrying.
+
 This page was not tested on Windows. The Windows install path is covered by the E2E tests, see [e2e.md](e2e.md).
 
 ## Erlang/OTP

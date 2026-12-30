@@ -27,6 +27,9 @@ function PLUGIN:PreInstall(ctx)
     if elixir_version == nil or elixir_version == "" then
         error("You must provide a version number for Elixir, eg: vfox install elixir@1.16.2")
     end
+    if not elixirUtils.is_version_name(elixir_version) then
+        error("Invalid Elixir version. Use a release or build name, for example 1.16.2 or main-otp-26.")
+    end
 
     print("You will install the elixir version is " .. elixir_version)
 
