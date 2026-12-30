@@ -4,11 +4,26 @@
 
 每个版本的变化，按用户能察觉到的方式记录。
 
-## 未发布
+## 1.0.8 - 2026-12-30
 
 ### 修复
 
 - 使用 `vfox install elixir@<版本> --as <名称>` 时，插件按实际版本选择 Windows 安装器和 Erlang/OTP 编译器，并检查 hex.pm 构建的 OTP 后缀（#69）。
+- `vfox install elixir@latest` 会优先选择最新稳定版，避免选中候选版或 `1.21-latest` 这样的滚动标签（#51）。
+- Windows 上的 `vfox search elixir` 补齐了缺失的 1.20 系列安装器。最新稳定版有多个安装器时，`latest` 会选择 OTP 主版本号最高的一个（#52）。
+- 在 Windows 上，插件会先用官方的 `.exe.sha256sum` 文件校验安装器，再运行它。校验值缺失、格式有误或不匹配时，安装会停止（#56）。
+- 如果 `PATH` 中没有 `erlc`，源码构建会先在 vfox 中查找 Erlang/OTP，再到 mise 中查找。用别名添加 Elixir 插件时也能正常查找（#50、#53）。
+- 插件按数字比较 OTP 版本号，从第一个有兼容版本的管理器中选择最新的兼容编译器。构建时会打印编译器路径；如果检测到的版本都不兼容，则列出支持的 OTP 版本范围（#55）。
+- 在 Linux 和 macOS 上，`vfox link --detect elixir` 会跳过指向同级安装目录的 mise 别名，并能找到 Homebrew 安装在 `lib/elixir` 下的 Elixir（#54、#57）。
+
+### 新增
+
+- [双语指南](https://version-fox.github.io/vfox-elixir/)提供两组实测的 Elixir 和 OTP 版本组合，可切换组合、复制对应命令，并观看带字幕、章节链接和可选配乐的演示视频。
+
+## 1.0.7 - 2026-12-24
+
+### 修复
+
 - 源码构建在与 Elixir 相同的 SDK 安装根目录查找 Erlang/OTP，并提示正确的路径配置项（#48）。
 - 修正 vfox 1.1.1 及以前版本的搜索缓存说明（#47）。
 

@@ -4,11 +4,26 @@
 
 What changed in each release, as a user notices it.
 
-## Unreleased
+## 1.0.8 - 2026-12-30
 
 ### Fixed
 
 - `vfox install elixir@<version> --as <name>` uses the requested release for the Windows installer, Erlang/OTP compiler selection and hex.pm build warnings (#69).
+- `vfox install elixir@latest` selects the newest stable release ahead of release candidates and rolling tags such as `1.21-latest` (#51).
+- On Windows, `vfox search elixir` includes the missing 1.20 installers. For the latest stable release, `latest` selects the installer with the highest OTP major version (#52).
+- On Windows, the plugin checks the installer against its official `.exe.sha256sum` file before running it. A missing, invalid or mismatched checksum stops the install (#56).
+- If `erlc` is not on `PATH`, source builds look for Erlang/OTP in vfox first, then in mise. The search also works when you add the Elixir plugin under an alias (#50, #53).
+- The plugin compares OTP versions numerically and picks the newest compatible compiler in the first manager that has one. The build prints the compiler path or, if no detected version is compatible, the supported OTP range (#55).
+- On Linux and macOS, `vfox link --detect elixir` skips mise aliases that point to a sibling installation and finds Homebrew installations under `lib/elixir` (#54, #57).
+
+### Added
+
+- The [bilingual guide](https://version-fox.github.io/vfox-elixir/en/) lets you compare two tested Elixir and OTP pairs, copy their commands and follow a video with captions, chapter links and optional music.
+
+## 1.0.7 - 2026-12-24
+
+### Fixed
+
 - Find Erlang/OTP alongside Elixir under the configured SDK storage root, and give the correct path guidance for source builds (#48).
 - Document the search cache behavior of vfox 1.1.1 and earlier versions (#47).
 
