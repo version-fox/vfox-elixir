@@ -4,6 +4,13 @@
 
 What changed in each release, as a user notices it.
 
+## 1.0.9 - 2026-12-30
+
+### Security
+
+- The plugin rejects release and Hex build names that contain path separators or shell syntax before constructing a download URL. Names such as `1.16.2` and `main-otp-26` still work.
+- On Windows, the plugin checks the installer and SDK paths before downloading the installer. If it reports a `cmd.exe` metacharacter, check `VFOX_HOME` and `storage.sdkPath`. Spaces are still supported (#71).
+
 ## 1.0.8 - 2026-12-30
 
 ### Fixed
