@@ -203,7 +203,7 @@ func (s *suite) installSpacedHome(t *testing.T) {
 			defer lock.Close()
 		}
 		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestConsoleUninstall$", "--",
-			s.vfox, "elixir@"+version, key)
+			s.vfox, "elixir@"+version, key, lockPath)
 		cmd.Dir, cmd.Env = s.work, vfoxEnv(os.Environ(), s.environment(extra))
 		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10, HideWindow: true} // CREATE_NEW_CONSOLE
 		out, err := cmd.CombinedOutput()
@@ -212,7 +212,7 @@ func (s *suite) installSpacedHome(t *testing.T) {
 		if key == "S" {
 			want = "Skipping Windows installer cleanup for elixir@" + version
 		}
-		if (err == nil) != (key == "S" && lockPath == "") || !strings.Contains(string(out), want) {
+		if err != nil || !strings.Contains(string(out), want) {
 			t.Fatalf("unexpected uninstall result for %q with lock %q: %v", key, lockPath, err)
 		}
 		checkRegistration(t, sdk, sdk)
