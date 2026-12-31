@@ -14,7 +14,8 @@
 
 param([Parameter(Mandatory)][string]$Sdk)
 $ErrorActionPreference = 'Stop'
-$Sdk = [IO.Path]::GetFullPath($Sdk)
+# NSIS records the absolute path vfox supplied, including 8.3 components.
+# GetFullPath would expand those names and miss the registry entries.
 $exe = [IO.Path]::Combine($Sdk, 'Uninstall.exe')
 foreach ($path in @([IO.Path]::GetDirectoryName($Sdk), $Sdk, $exe)) {
     if ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint) { return }
