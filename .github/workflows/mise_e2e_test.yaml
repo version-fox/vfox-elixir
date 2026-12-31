@@ -112,7 +112,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = '1.19.5-elixir-otp-28'
           $tool = "vfox-elixir-ci@$version"
-          $sdk = mise where $tool
+          # mise where preserves the action's mixed separators. Its install
+          # and uninstall hooks both receive an absolute Windows path.
+          $where = mise where $tool
+          $sdk = [IO.Path]::GetFullPath($where)
           $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry32')
           $app = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Elixir'
           $install = 'Software\Elixir\Elixir'
@@ -122,9 +125,14 @@ jobs:
           if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'Cannot skip Windows installer cleanup in CI') {
               throw "Expected a rejected skip request, got: $out"
           }
-          if (!(Test-Path -LiteralPath (Join-Path $sdk 'Uninstall.exe')) -or
-              $machine.OpenSubKey($install).GetValue('InstallRoot') -ne $sdk -or
-              $machine.OpenSubKey($app).GetValue('UninstallString').Trim('"') -ne (Join-Path $sdk 'Uninstall.exe')) {
+          $rootKey = $machine.OpenSubKey($install)
+          $appKey = $machine.OpenSubKey($app)
+          $root = $rootKey.GetValue('InstallRoot')
+          $command = $appKey.GetValue('UninstallString').Trim('"')
+          $rootKey.Close()
+          $appKey.Close()
+          Write-Host "mise where: $where; InstallRoot: $root; UninstallString: $command"
+          if ($root -ne $sdk -or $command -ne (Join-Path $sdk 'Uninstall.exe') -or !(Test-Path -LiteralPath $command)) {
               throw 'Expected the installation and registrations to survive the rejected request'
           }
           $env:VFOX_ASK_SKIP_WINDOWS_CLEANUP = $null
