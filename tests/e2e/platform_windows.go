@@ -217,6 +217,7 @@ func (s *suite) installSpacedHome(t *testing.T) {
 		}
 		checkRegistration(t, sdk, sdk)
 	}
+	ask("pipe", "")
 	ask("N", "")
 	ask("s", "") // Invalid key: let choice time out.
 	ask("S", filepath.Join(sdk, "Uninstall.exe"))

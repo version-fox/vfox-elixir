@@ -29,8 +29,8 @@ import (
 	"unsafe"
 )
 
-// TestConsoleUninstall runs only in a child with a private console. Pipe S to
-// stdin as a decoy, then answer the actual choice.exe prompt on the console.
+// TestConsoleUninstall runs only in a child with a private console. A pipe
+// must not authorize a skip even with a console attached.
 func TestConsoleUninstall(t *testing.T) {
 	if flag.NArg() != 4 {
 		return
@@ -55,8 +55,15 @@ func TestConsoleUninstall(t *testing.T) {
 	os.Unsetenv("GITHUB_ACTIONS")
 	t.Setenv("VFOX_ASK_SKIP_WINDOWS_CLEANUP", target)
 	cmd := exec.CommandContext(t.Context(), bin, "uninstall", target)
-	cmd.Stdin = strings.NewReader("S\r\n")
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if key == "pipe" {
+		cmd.Stdin = strings.NewReader("S\r\n")
+		if err := cmd.Run(); err == nil {
+			t.Fatal("piped S confirmed the uninstall")
+		}
+		return
+	}
+	cmd.Stdin = input
 	start := time.Now()
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
