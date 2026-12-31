@@ -41,7 +41,7 @@ vfox loads `metadata.lua`, calls a hook when a command needs it, and puts `PLUGI
 | `vfox use elixir@1.16.2` | `PreUse` returns the installed name to select. `EnvKeys` provides `PATH` |
 | `vfox link --detect elixir` | `Detect` returns the Elixir installations already on the machine |
 | `vfox env` in an [exenv project](versions.md#exenv-projects) | `ParseLegacyFile` selects a name from `ctx.getInstalledVersions()` using `ctx.strategy`, or returns an empty table |
-| `vfox uninstall elixir@...` | `PreUninstall` checks `ctx.main.path` for a Windows uninstaller. A cleanup error stops removal. vfox skips the hook for links. |
+| `vfox uninstall elixir@...` | `PreUninstall` checks `ctx.main.path` for a Windows uninstaller. Only console confirmation for the exact installation [skips cleanup](platforms.md#skip-cleanup-for-one-installation). Cancellation or an error stops removal. vfox skips the hook for links. |
 
 ## Contracts
 

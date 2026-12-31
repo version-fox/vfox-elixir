@@ -81,6 +81,18 @@ The plugin runs the local cleanup script with `RemoteSigned` for that Windows Po
 
 If cleanup fails, check the error and retry with the permissions used to install. Removing a linked version only removes the link. Hex packages do not use the Windows installer.
 
+#### Skip cleanup for one installation
+
+If Windows still blocks cleanup, you can ask to remove the SDK directory **including its uninstaller** without running the cleanup script. Windows may keep registry entries that point to the deleted files. Do not delete shared registry keys by hand.
+
+First check that your plugin supports this prompt. Older versions can ignore the variable and uninstall normally. Use the full name from `vfox list elixir` in both places, including the OTP suffix (`elixir@workcopy` for `--as workcopy`). Run one target at a time in a child process so the request expires with the command:
+
+```bat
+cmd.exe /d /c "set VFOX_ASK_SKIP_WINDOWS_CLEANUP=elixir@1.16.2-elixir-otp-26&&vfox uninstall elixir@1.16.2-elixir-otp-26"
+```
+
+Check the target and directory shown in the console. Press uppercase `S` within 20 seconds to skip cleanup, or `N` to cancel. A timeout, a mismatched name, CI or no console cancels the uninstall. Piping `S` cannot confirm it. If vfox cannot remove the directory, it still reports the error. A retry needs fresh confirmation.
+
 ## Erlang/OTP
 
 Elixir needs Erlang/OTP on every platform. See [erlang.md](erlang.md) for the versions to pick and how the plugin finds it.

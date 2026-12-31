@@ -81,6 +81,18 @@ Windows 路径可以包含空格。插件目录（位于 `VFOX_HOME` 下）和 S
 
 如果清理失败，请查看报错，并用安装时的权限重试。卸载链接的版本只会移除链接。Hex 包不使用 Windows 安装器。
 
+#### 只为一份安装跳过清理
+
+如果 Windows 仍然阻止清理，可以请求跳过清理脚本，直接删除 SDK 目录**及其中的卸载器**。Windows 可能留下指向已删除文件的注册表项。请勿手动删除共享注册表项。
+
+请先确认插件支持此提示。旧版可能忽略变量，直接按原流程卸载。下例两处都要填写 `vfox list elixir` 中含 OTP 后缀的完整安装名（用 `--as workcopy` 安装的副本填 `elixir@workcopy`）。一次只处理一个版本，在子进程中执行，让请求随命令结束而失效：
+
+```bat
+cmd.exe /d /c "set VFOX_ASK_SKIP_WINDOWS_CLEANUP=elixir@1.16.2-elixir-otp-26&&vfox uninstall elixir@1.16.2-elixir-otp-26"
+```
+
+核对控制台显示的目标和目录，在 20 秒内按大写 `S` 跳过清理，或按 `N` 取消。超时、名称不符、处于 CI 环境或没有控制台都会取消卸载。管道传入的 `S` 不能确认。若无法删除目录，vfox 仍会报错，重试时需重新确认。
+
 ## Erlang/OTP
 
 所有平台都需要 Erlang/OTP。要选择的版本，以及插件如何找到它，见 [erlang.md](erlang.md)。

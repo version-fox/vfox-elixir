@@ -13,6 +13,7 @@ What changed in each release, as a user notices it.
 
 ### Added
 
+- `VFOX_ASK_SKIP_WINDOWS_CLEANUP` requests [console confirmation](platforms.md#skip-cleanup-for-one-installation) to remove one Elixir installation without cleaning up its Windows records.
 - Projects with an [`.exenv-version` file](versions.md#exenv-projects) can select an installed Elixir release, including a build with an OTP suffix (#74).
 - CI tests this checkout with mise 2026.12.22 on Linux, macOS and Windows and checks that vfox links only the real mise version directory (#75).
 

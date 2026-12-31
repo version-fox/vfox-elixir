@@ -13,6 +13,7 @@
 
 ### 新增
 
+- 可以用 `VFOX_ASK_SKIP_WINDOWS_CLEANUP` 请求[在控制台确认](platforms.md#只为一份安装跳过清理)，删除指定的 Elixir 安装并跳过 Windows 记录清理。
 - 项目可以通过 [`.exenv-version` 文件](versions.md#exenv-项目)选择已安装的 Elixir，包括带 OTP 后缀的构建（#74）。
 - Linux、macOS 和 Windows 的 CI 用 mise 2026.12.22 测试本次检出的插件，并检查 vfox 是否只链接 mise 的实际版本目录（#75）。
 

@@ -17,9 +17,11 @@
 package e2e
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -188,6 +190,42 @@ func (s *suite) installSpacedHome(t *testing.T) {
 	checkInstaller(t, result.output(), installer)
 	sdk := filepath.Join(home, "cache", "elixir", "v-"+version, "elixir-"+version)
 	checkRegistration(t, sdk, sdk)
+
+	// Give each attempt its own console. Hold the uninstaller itself open:
+	// vfox 1.1.0 removes individual files before removing the directory.
+	ask := func(key, lockPath string) {
+		t.Helper()
+		if lockPath != "" {
+			lock, err := os.Open(lockPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer lock.Close()
+		}
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestConsoleUninstall$", "--",
+			s.vfox, "elixir@"+version, key)
+		cmd.Dir, cmd.Env = s.work, vfoxEnv(os.Environ(), s.environment(extra))
+		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10, HideWindow: true} // CREATE_NEW_CONSOLE
+		out, err := cmd.CombinedOutput()
+		t.Logf("console %s: %s", key, out)
+		want := "was not confirmed"
+		if key == "S" {
+			want = "Skipping Windows installer cleanup for elixir@" + version
+		}
+		if (err == nil) != (key == "S" && lockPath == "") || !strings.Contains(string(out), want) {
+			t.Fatalf("unexpected uninstall result for %q with lock %q: %v", key, lockPath, err)
+		}
+		checkRegistration(t, sdk, sdk)
+	}
+	ask("N", "")
+	ask("s", "") // Invalid key: let choice time out.
+	ask("S", filepath.Join(sdk, "Uninstall.exe"))
+	ask("S", "")
+	if pathExists(filepath.Dir(sdk)) || !pathExists(filepath.Join(otherSDK, "bin", "elixir.bat")) {
+		t.Fatal("confirmed skip must remove only the requested installation")
+	}
+	// Reinstall so the ordinary uninstall below cleans the records left behind.
+	s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
 	s.mustVfox(t, "", extra, "uninstall", "elixir@"+other)
 	checkRegistration(t, sdk, sdk)
 	for _, file := range []string{"VERSION", filepath.Join("bin", "elixir.bat")} {

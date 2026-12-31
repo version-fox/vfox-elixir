@@ -41,7 +41,7 @@ vfox 会加载 `metadata.lua`，在命令需要时调用对应的钩子，并把
 | `vfox use elixir@1.16.2` | `PreUse` 返回要选中的已安装名字。`EnvKeys` 提供 `PATH` |
 | `vfox link --detect elixir` | `Detect` 返回本机已有的 Elixir 安装 |
 | 在 [exenv 项目](versions.md#exenv-项目)中运行 `vfox env` | `ParseLegacyFile` 根据 `ctx.strategy` 从 `ctx.getInstalledVersions()` 中选择版本名，没有匹配时返回空表 |
-| `vfox uninstall elixir@...` | `PreUninstall` 在 `ctx.main.path` 中查找 Windows 卸载程序。清理失败时停止卸载。vfox 对链接版本跳过此钩子。 |
+| `vfox uninstall elixir@...` | `PreUninstall` 在 `ctx.main.path` 中查找 Windows 卸载程序。仅当安装名完全匹配且用户在控制台确认时[跳过清理](platforms.md#只为一份安装跳过清理)。取消或出错时停止卸载。vfox 对链接版本跳过此钩子。 |
 
 ## 契约
 
