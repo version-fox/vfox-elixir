@@ -168,11 +168,12 @@ check(
 -- alias on PATH under the unsuffixed name in VERSION.
 local getenv = os.getenv
 local data_dir = "D:\\O'Neil & Co\\[mise]"
+local overrides = {}
 os.getenv = function(name)
     if name == "MISE_DATA_DIR" then
         return data_dir
     end
-    return getenv(name)
+    return overrides[name] or getenv(name)
 end
 mise = data_dir .. [[\installs\elixir]]
 local release = "1.19.5-elixir-otp-28"
@@ -190,7 +191,15 @@ install(mise .. [[\1]], "1.19.5")
 install(mise .. "\\" .. release, "1.19.5")
 links[mise] = { ["1"] = [[\\?\UNC\SERVER\share\mise\installs\elixir\]] .. release }
 commands = {}
-check("UNC alias", release .. " " .. mise .. "\\" .. release .. " (installed by mise)", found(plugin:Detect({})))
+local expected = release .. " " .. mise .. "\\" .. release .. " (installed by mise)"
+check("UNC alias", expected, found(plugin:Detect({})))
+
+data_dir = ""
+overrides.XDG_DATA_HOME = [[\\server\share]]
+check("XDG_DATA_HOME overrides LOCALAPPDATA", expected, found(plugin:Detect({})))
 
 data_dir = [[D:\%TEMP%\!name!]]
 check("cmd.exe expansions are not used as paths", "", found(plugin:Detect({})))
+overrides.MISE_TILDE_HOME = [[\\server\share]]
+overrides.MISE_INSTALLS_DIR = [[~\mise/installs]]
+check("expand MISE_INSTALLS_DIR and skip UNC aliases", expected, found(plugin:Detect({})))

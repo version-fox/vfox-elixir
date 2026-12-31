@@ -125,10 +125,9 @@ local function place(path, note, kind, dir_names)
 end
 
 local function unix_places(home)
-    local mise = platform.env("MISE_DATA_DIR") or platform.child(home, ".local", "share", "mise")
     return {
         place(platform.child(home, ".asdf", "installs", "elixir"), "installed by asdf", "children", true),
-        place(platform.child(mise, "installs", "elixir"), "installed by mise", "children", true),
+        place(platform.join(platform.mise_installs_dir(), "elixir"), "installed by mise", "children", true),
         place(platform.child(home, ".linuxbrew", "opt"), "installed by Homebrew", "children", false),
         place("/home/linuxbrew/.linuxbrew/opt", "installed by Homebrew", "children", false),
         place("/opt/homebrew/opt", "installed by Homebrew", "children", false),
@@ -142,11 +141,10 @@ end
 
 local function windows_places(userprofile)
     local localappdata = platform.env("LOCALAPPDATA") or platform.child(userprofile, "AppData", "Local")
-    local mise = platform.env("MISE_DATA_DIR") or platform.child(localappdata, "mise")
     local programfiles = platform.env("ProgramFiles") or "C:\\Program Files"
     local places = {
         place(platform.child(userprofile, "scoop", "apps", "elixir"), "installed by Scoop", "children", false),
-        place(platform.child(mise, "installs", "elixir"), "installed by mise", "children", true),
+        place(platform.join(platform.mise_installs_dir(), "elixir"), "installed by mise", "children", true),
         place(platform.child(programfiles, "Elixir"), "system Elixir", "home", false),
         place(platform.child(localappdata, "Programs", "Elixir"), "system Elixir", "home", false),
     }

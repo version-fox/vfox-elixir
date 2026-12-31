@@ -24,10 +24,12 @@ Link 1 elixir installation(s)?
 
 ## 查找的位置
 
+检测 mise 时，插件依次取 `MISE_INSTALLS_DIR`、`MISE_DATA_DIR/installs`、`XDG_DATA_HOME/mise/installs` 中第一个已配置的目录，在其中查找 `elixir`。都未设置时使用下方的平台默认目录。路径开头的 `~` 会展开为用户主目录；如果 `MISE_TILDE_HOME` 是绝对路径，则展开为该路径。
+
 Linux 和 macOS：
 
 - `$HOME/.asdf/installs/elixir`：每个子目录，以目录名作为名字（asdf）。
-- `$MISE_DATA_DIR/installs/elixir`；未设置 `MISE_DATA_DIR` 时为 `$HOME/.local/share/mise/installs/elixir`：每个子目录，以目录名作为名字（mise）。
+- `$HOME/.local/share/mise/installs/elixir`：每个子目录，以目录名作为名字（mise 默认位置）。
 - Homebrew 的 Elixir keg 位于 `/opt/homebrew/opt`、`/usr/local/opt`、`/home/linuxbrew/.linuxbrew/opt` 或 `$HOME/.linuxbrew/opt`。插件依次检查 keg 下的 `libexec`、`lib/elixir` 和 keg 自身。当前配方会将 `bin/elixir` 链接到 `lib/elixir` 下的启动器。
 - `/usr/lib/elixir` 和 `/usr/local/lib/elixir`：它们本身就是安装目录，例如 Linux 包管理器装的 Elixir。
 - `/usr/local` 和 `/opt` 下的每个子目录。
@@ -36,7 +38,7 @@ Linux 和 macOS：
 Windows：
 
 - `%USERPROFILE%\scoop\apps\elixir`：每个子目录（Scoop）。名字取自 `VERSION`。
-- `%MISE_DATA_DIR%\installs\elixir`；未设置 `MISE_DATA_DIR` 时为 `%LOCALAPPDATA%\mise\installs\elixir`：每个子目录，以目录名作为名字（mise）。
+- `%LOCALAPPDATA%\mise\installs\elixir`：每个子目录，以目录名作为名字（mise 默认位置）。
 - `%ProgramFiles%\Elixir`、`%ProgramFiles(x86)%\Elixir` 和 `%LOCALAPPDATA%\Programs\Elixir`：它们本身就是安装目录。名字取自 `VERSION`。
 - `where elixir` 输出的每一行。
 

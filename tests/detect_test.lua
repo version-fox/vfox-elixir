@@ -160,14 +160,38 @@ for alias, target in pairs({
 }) do
     commands["readlink '" .. mise .. "/" .. alias .. "' 2>/dev/null"] = { target }
 end
+local linked = table.concat({
+    release .. " " .. mise .. "/" .. release .. " (installed by mise)",
+    "custom " .. mise .. "/custom (installed by mise)",
+}, "\n")
+check("only the real mise version and the external link", linked, found(plugin:Detect({})))
+
+-- Only the selected mise tree is scanned, even if the default also has installs.
+local getenv = os.getenv
+local env = { HOME = "/home/u", MISE_DATA_DIR = "~/alt/mise", XDG_DATA_HOME = "~/data" }
+os.getenv = function(name)
+    return env[name]
+end
+local alt = "/home/u/alt/mise/installs/elixir"
+local xdg = "/home/u/data/mise/installs/elixir"
+for _, dir in ipairs({ alt, xdg }) do
+    dirs[dir] = { release }
+    install(dir .. "/" .. release, "1.16.2")
+end
 check(
-    "only the real mise version and the external link",
-    table.concat({
-        release .. " " .. mise .. "/" .. release .. " (installed by mise)",
-        "custom " .. mise .. "/custom (installed by mise)",
-    }, "\n"),
+    "expand MISE_DATA_DIR",
+    release .. " " .. alt .. "/" .. release .. " (installed by mise)",
     found(plugin:Detect({}))
 )
+env.MISE_INSTALLS_DIR = "~/.local/share/mise/installs"
+check("MISE_INSTALLS_DIR wins and keeps external links", linked, found(plugin:Detect({})))
+env.MISE_INSTALLS_DIR, env.MISE_DATA_DIR = "", ""
+check(
+    "expand XDG_DATA_HOME",
+    release .. " " .. xdg .. "/" .. release .. " (installed by mise)",
+    found(plugin:Detect({}))
+)
+os.getenv = getenv
 
 -- The current Homebrew formula links its top-level launcher into lib/elixir.
 -- Only the inner root has the version metadata. Prefer it even with brew on PATH.

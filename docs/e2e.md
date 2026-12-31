@@ -15,6 +15,7 @@ The workflow is `.github/workflows/e2e.yml`. The suite adds the plugin from the 
 The separate `.github/workflows/mise_e2e_test.yaml` workflow pins [mise](https://mise.jdx.dev/) to `2026.12.22` and runs two checks on `ubuntu-24.04`, `macos-latest` and `windows-latest`:
 
 1. **Install through the plugin.** mise links the checkout as `vfox-elixir-ci` and selects Erlang/OTP `28.3.3` with its built-in backend. Without refreshing `PATH`, it installs Elixir `1.19.5` through the linked plugin (`1.19.5-elixir-otp-28` on Windows). `mise exec` checks `elixir --version` and runs `assets/hello.ex`.
+   Offline, `.exenv-version` must select the installed `1.19.5` build and ignore `1.18.4`. On Windows, a skip request in CI must leave the SDK and registry entries intact. Normal `mise uninstall` must remove both.
 2. **Detect a native mise install.** `mise use -g erlang@27.3.4.5` and `mise install elixir@1.18.4` use mise's built-in backends. The workflow checks that the `1` and `1.18` aliases exist, then adds a zip of the same checkout to vfox `1.1.1` in a fresh `VFOX_HOME`. After `vfox link --detect elixir -y`, only `1.18.4` may be linked, and its target must be the directory printed by `mise where elixir@1.18.4`.
 
 ## Run it locally
@@ -64,6 +65,7 @@ The steps below run in order, and each one logs its commands and their output. A
 1. **vfox version** prints the version of vfox under test. It asserts nothing.
 2. **add plugins** removes an Elixir plugin left by an earlier run in the same home, together with its installs, then adds `elixir` from a zip of `metadata.lua`, `hooks/*.lua`, `lib/*.lua` and `lib/uninstall.ps1` in the working tree. It adds `erlang` from `E2E_ERLANG_SOURCE`, unless the home already has that plugin.
 3. **installer in a spaced home** (Windows only) installs two Elixir versions under a path with a space. Removing the first must leave both registry entries, `VERSION` and `bin\elixir.bat` for the second. Removing the second must clear both entries. The test repeats with `InstallRoot` and `UninstallString` pointing to different versions. Each uninstall must remove only its own entry. The child processes inherit `Restricted` without changing the machine's PowerShell policy.
+   When a lock allows deleting `Uninstall.exe` but denies reads, the uninstall must fail and keep both installations.
    The [skip-cleanup test](platforms.md#skip-cleanup-for-one-installation) rejects a piped `S` even with a console attached. In separate private consoles it cancels with `N`, lets lowercase `s` time out, then confirms with `S` with and without a file lock. It checks both registry entries and the other installation before reinstalling the removed version for normal cleanup.
 4. **erlang** installs `erlang@<E2E_ERLANG_VERSION>`. If the home already has it and `erl` reports the OTP major version, the install is skipped. Otherwise it is installed again. Then the suite checks that `erl` reports that major version.
 5. **elixir** installs Elixir and runs `hello.ex` with it:

@@ -83,6 +83,70 @@ function platform.env(name)
     return value
 end
 
+--- Like mise's var_path, expand only a leading ~ path component, never shell syntax.
+local function mise_path(name)
+    local value = platform.env(name)
+    local windows = platform.is_windows()
+    if not value or (value ~= "~" and not value:match(windows and "^~[/\\]" or "^~/")) then
+        return value
+    end
+
+    -- Only an absolute MISE_TILDE_HOME overrides the user's home. mise folds
+    -- .. in that override, but keeps it in the path following the tilde.
+    local override = platform.env("MISE_TILDE_HOME") or ""
+    local base
+    if windows then
+        override = override:gsub("/", "\\")
+        base = override:match("^%a:\\") or override:match("^\\\\[^\\]+\\[^\\]+")
+    else
+        base = override:match("^/")
+    end
+    local component = windows and "[^/\\]+" or "[^/]+"
+    local parts = {}
+    if base then
+        for part in override:sub(#base + 1):gmatch(component) do
+            if part == ".." then
+                parts[#parts] = nil
+            elseif part ~= "." then
+                table.insert(parts, part)
+            end
+        end
+    else
+        base = platform.env(windows and "USERPROFILE" or "HOME")
+    end
+    for part in value:sub(2):gmatch(component) do
+        if part ~= "." then
+            table.insert(parts, part)
+        end
+    end
+    if not base or #parts == 0 then
+        return base
+    end
+    return platform.join(base, table.concat(parts, platform.separator()))
+end
+
+--- The parent of mise's per-tool directories, or nil without a usable base.
+--- The default data directory uses the real home, not MISE_TILDE_HOME.
+function platform.mise_installs_dir()
+    local installs = mise_path("MISE_INSTALLS_DIR")
+    if installs then
+        return installs
+    end
+    local data = mise_path("MISE_DATA_DIR")
+    if data then
+        return platform.join(data, "installs")
+    end
+    local data_home = mise_path("XDG_DATA_HOME")
+    if platform.is_windows() then
+        local profile = platform.env("USERPROFILE")
+        data_home = data_home or mise_path("LOCALAPPDATA") or (profile and platform.child(profile, "AppData", "Local"))
+    else
+        local home = platform.env("HOME")
+        data_home = data_home or (home and platform.child(home, ".local", "share"))
+    end
+    return data_home and platform.child(data_home, "mise", "installs")
+end
+
 --- Quotes a value for the shell that os.execute uses: cmd.exe on Windows, sh elsewhere.
 function platform.shell_quote(value)
     if platform.is_windows() then

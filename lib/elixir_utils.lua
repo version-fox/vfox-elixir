@@ -421,14 +421,11 @@ function elixir_utils.find_erlang_bin(root, elixir)
         table.insert(groups, { platform.join(root, "erlang") })
     end
 
-    local mise = platform.env("MISE_DATA_DIR")
-    if mise == nil and platform.env("HOME") then
-        mise = platform.child(platform.env("HOME"), ".local", "share", "mise")
-    end
+    local mise = platform.mise_installs_dir()
     if mise then
         table.insert(groups, {
-            platform.child(mise, "installs", "erlang"),
-            platform.child(mise, "installs", "vfox-version-fox-vfox-erlang"),
+            platform.join(mise, "erlang"),
+            platform.join(mise, "vfox-version-fox-vfox-erlang"),
         })
     end
     return otp.select(groups, elixir)

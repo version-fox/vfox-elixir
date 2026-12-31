@@ -31,6 +31,33 @@ check(platform.shell_quote("it's"), "'it'\\''s'", "shell quote")
 check(platform.trim("  x \r\n"), "x", "trim")
 check(platform.env("VFOX_ELIXIR_NOT_SET_FOR_TESTS"), nil, "unset variable")
 
+local function installs(env)
+    local getenv = os.getenv
+    os.getenv = function(name)
+        return env[name]
+    end
+    local dir = platform.mise_installs_dir()
+    os.getenv = getenv
+    return dir
+end
+
+check(installs({}), nil, "no mise directory without a base")
+check(installs({ MISE_INSTALLS_DIR = "~/tools" }), nil, "no literal ~ directory without a home")
+check(installs({ MISE_INSTALLS_DIR = "/tools" }), "/tools", "explicit installs need no home")
+local env = { HOME = "/home/u", MISE_TILDE_HOME = "/alt/old/../user/.", XDG_DATA_HOME = "" }
+check(installs(env), "/home/u/.local/share/mise/installs", "tilde home does not move the default")
+env.XDG_DATA_HOME = "~/data"
+check(installs(env), "/alt/user/data/mise/installs", "XDG uses the absolute tilde home")
+env.MISE_DATA_DIR = "~"
+check(installs(env), "/alt/user/installs", "a bare tilde expands too")
+env.MISE_INSTALLS_DIR = "~//./dir/../$USER"
+env.MISE_TILDE_HOME = "relative"
+check(installs(env), "/home/u/dir/../$USER", "fold separators and dots but preserve .. and shell text")
+env.MISE_INSTALLS_DIR = "~other/$(whoami)"
+check(installs(env), env.MISE_INSTALLS_DIR, "only expand a leading tilde component")
+env.MISE_INSTALLS_DIR = [[~\tools]]
+check(installs(env), env.MISE_INSTALLS_DIR, "backslash is not a Unix separator")
+
 -- io.popen as vfox 1.1.0 gives it on Windows: a handle with read, write and close,
 -- and no lines method. read("*l") returns the next line without its line ending,
 -- and nil after the last one. The commands are not run; the output is given.
@@ -64,6 +91,16 @@ end
 local saved_popen = io.popen
 local saved_os_type = RUNTIME.osType
 RUNTIME.osType = "windows"
+
+env = { USERPROFILE = [[C:\Users\u]], HOME = [[D:\MSYS]], MISE_TILDE_HOME = [[D:relative]] }
+check(installs(env), [[C:\Users\u\AppData\Local\mise\installs]], "fall back to the Windows profile")
+env.LOCALAPPDATA = [[~\local data]]
+check(installs(env), [[C:\Users\u\local data\mise\installs]], "ignore a drive-relative tilde home")
+env.MISE_TILDE_HOME = [[D:/MSYS/user]]
+env.XDG_DATA_HOME = [[~/other\data]]
+check(installs(env), [[D:\MSYS\user\other\data\mise\installs]], "Windows accepts either separator")
+env.MISE_INSTALLS_DIR = "E:/tools"
+check(installs(env), "E:/tools", "leave a path without ~ as written")
 
 io.popen = windows_popen("Erlang OTP 26\r\n\r\n  Git  \r\nlast line without a newline")
 local lines = platform.lines('dir /b /ad "C:\\Program Files" 2>nul')

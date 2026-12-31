@@ -191,6 +191,25 @@ func (s *suite) installSpacedHome(t *testing.T) {
 	sdk := filepath.Join(home, "cache", "elixir", "v-"+version, "elixir-"+version)
 	checkRegistration(t, sdk, sdk)
 
+	// The older install no longer owns the shared keys. Deny reads but allow
+	// deletion: a failed open must not silently authorize removing its files.
+	t.Run("unreadable uninstaller", func(t *testing.T) {
+		path, err := syscall.UTF16PtrFromString(filepath.Join(otherSDK, "Uninstall.exe"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lock, err := syscall.CreateFile(path, syscall.GENERIC_READ, syscall.FILE_SHARE_DELETE, nil, syscall.OPEN_EXISTING, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer syscall.CloseHandle(lock)
+		result := s.runVfox(t, "", extra, "uninstall", "elixir@"+other)
+		if result.err == nil || !strings.Contains(result.output(), "Could not clean up") || !pathExists(filepath.Join(otherSDK, "bin", "elixir.bat")) {
+			t.Fatalf("expected cleanup to stop before removing the SDK: %v\n%s", result.err, result.output())
+		}
+		checkRegistration(t, sdk, sdk)
+	})
+
 	// Give each attempt its own console. Hold the uninstaller itself open:
 	// vfox 1.1.0 removes individual files before removing the directory.
 	ask := func(key, lockPath string) {

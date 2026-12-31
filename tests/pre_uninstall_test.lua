@@ -13,7 +13,6 @@
 -- limitations under the License.
 
 local plugin = require("vfox.test").load({ os = "linux", arch = "amd64" })
-local platform = require("platform")
 -- Older releases allowed cmd metacharacters in the home directory.
 local sdk = [[C:\Users\A B!%TEMP%\版本\cache\elixir\v-myex\elixir-myex]]
 RUNTIME.pluginDirPath = [[D:\O'Brien!%TEMP%\plugin\elixir]]
@@ -21,35 +20,36 @@ local ctx = { main = { name = "elixir", path = sdk, version = "myex" } }
 local target = "elixir@myex"
 local env = { VFOX_ASK_SKIP_WINDOWS_CLEANUP = target }
 local state = { calls = 0, exit = 0, prompts = 0, choice = 2 }
-local files = {}
 os.getenv = function(name)
     return env[name]
 end
-platform.file_exists = function(path)
-    return files[path] == true
+io.open = function()
+    return nil, "Access is denied"
 end
 os.execute = function(command)
     state.calls = state.calls + 1
     assert(not command:find("%TEMP%", 1, true) and not command:find("!"), "cmd.exe must not expand paths")
-    for _, path in ipairs({ RUNTIME.pluginDirPath .. [[\lib\uninstall.ps1]], sdk }) do
+    for _, path in ipairs({ RUNTIME.pluginDirPath .. [[\lib\uninstall.ps1]], ctx.main.path }) do
         assert(command:find(table.concat({ path:byte(1, -1) }, ","), 1, true), "missing literal path: " .. path)
     end
     return state.exit
 end
 
-files[sdk .. [[\Uninstall.exe]]] = true
 plugin:PreUninstall(ctx)
-RUNTIME.osType = "windows"
 plugin:PreUninstall({
-    main = { version = "1.18.4-otp-27", path = [[C:\cache\elixir\v-1.18.4-otp-27\elixir-1.18.4-otp-27]] },
+    main = { version = "1.18.4-otp-27", path = "/cache/elixir/v-1.18.4-otp-27/elixir-1.18.4-otp-27" },
 })
 assert(state.calls == 0, "Unix and hex.pm have no installer to clean up")
+RUNTIME.osType = "windows"
 env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = nil
 plugin:PreUninstall(ctx)
-assert(state.calls == 1, "check ownership even for a named copy")
+assert(state.calls == 1, "check ownership even for an unreadable uninstaller in a named copy")
 
 -- Even if a project requests the right version, only the console can approve.
 io.open = function(path)
+    if path == sdk .. [[\Uninstall.exe]] then
+        return nil, "Access is denied"
+    end
     assert(path:find("CONOUT$", 1, true))
     if state.noConsole then
         return nil
@@ -102,3 +102,12 @@ assert(state.calls == 1, "never fall back to cleanup on cancellation")
 env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = nil
 state.exit = 1
 assert(not pcall(plugin.PreUninstall, plugin, ctx), "do not remove the SDK after cleanup failed")
+
+-- mise uses the plugin's metadata name but stores the SDK under the tool alias.
+ctx.main.version = "1.19.5-elixir-otp-28"
+ctx.main.path = [[C:\mise\installs\elixir-checkout\1.19.5-elixir-otp-28]]
+state.exit = 0
+plugin:PreUninstall(ctx)
+assert(state.calls == 3, "check the uninstaller in the mise version directory")
+env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = target
+assert(not pcall(plugin.PreUninstall, plugin, ctx), "a mismatched skip must also cancel mise uninstall")

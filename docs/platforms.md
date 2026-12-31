@@ -75,7 +75,9 @@ This page was not tested on Windows. The Windows install path is covered by the 
 
 ### Uninstalling on Windows
 
-The official installer shares two registry keys across Elixir versions. When both point to the version you remove with `vfox uninstall`, the plugin runs that copy's `Uninstall.exe` silently and waits for it to finish. If the entries point to different installations, the plugin removes only the entries that match this copy. It never runs a command from the registry.
+The official installer shares two registry keys across Elixir versions. When both point to the version you remove through this plugin with vfox or mise, the plugin runs that copy's `Uninstall.exe` silently and waits for it to finish. If the entries point to different installations, the plugin removes only the entries that match this copy. It never runs a command from the registry.
+
+If `Uninstall.exe` is absent, there is no installer to run. If it exists but cannot be read, or a checked path is a symbolic link or junction, normal removal stops before changing the registry or deleting the SDK.
 
 The plugin runs the local cleanup script with `RemoteSigned` for that Windows PowerShell process only. It does not change your saved execution policy. Group Policy still applies.
 

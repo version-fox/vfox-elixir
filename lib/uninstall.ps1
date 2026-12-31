@@ -18,8 +18,14 @@ $ErrorActionPreference = 'Stop'
 # GetFullPath would expand those names and miss the registry entries.
 $exe = [IO.Path]::Combine($Sdk, 'Uninstall.exe')
 foreach ($path in @([IO.Path]::GetDirectoryName($Sdk), $Sdk, $exe)) {
-    if ([IO.File]::GetAttributes($path) -band [IO.FileAttributes]::ReparsePoint) { return }
+    try { $attributes = [IO.File]::GetAttributes($path) }
+    catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] { return }
+    if ($attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw "Refusing to clean up through a reparse point: $path"
+    }
 }
+# A read lock or access denial must stop removal before any registration changes.
+[IO.File]::OpenRead($exe).Dispose()
 
 # The 32-bit NSIS installer shares these two keys across all Elixir releases.
 # Never run a command read from the registry, even if it starts with our path.

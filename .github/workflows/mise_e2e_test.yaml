@@ -90,6 +90,50 @@ jobs:
           $hello
           if ($hello -notcontains 'Hello world from Elixir') { throw 'Unexpected hello.ex output' }
 
+      - name: Match exenv projects against the checkout's installed versions offline
+        env:
+          MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS: vfox-elixir-ci
+          MISE_OFFLINE: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $project = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'exenv-project')
+          $file = Join-Path $project '.exenv-version'
+          Set-Content -LiteralPath $file -Value '1.19.5'
+          $expected = if ($IsWindows) { '1.19.5-elixir-otp-28' } else { '1.19.5' }
+          $actual = mise -C $project current vfox-elixir-ci
+          if ($actual -ne $expected) { throw "Expected $expected, got $actual" }
+          Set-Content -LiteralPath $file -Value '1.18.4'
+          if (mise -C $project current vfox-elixir-ci) { throw 'Selected an uninstalled release' }
+
+      - name: Require confirmation and clean up the Windows installer through mise
+        if: runner.os == 'Windows'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '1.19.5-elixir-otp-28'
+          $tool = "vfox-elixir-ci@$version"
+          $sdk = mise where $tool
+          $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry32')
+          $app = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Elixir'
+          $install = 'Software\Elixir\Elixir'
+          $env:VFOX_ASK_SKIP_WINDOWS_CLEANUP = "elixir@$version"
+          $PSNativeCommandUseErrorActionPreference = $false
+          $out = mise uninstall $tool 2>&1
+          if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'Cannot skip Windows installer cleanup in CI') {
+              throw "Expected a rejected skip request, got: $out"
+          }
+          if (!(Test-Path -LiteralPath (Join-Path $sdk 'Uninstall.exe')) -or
+              $machine.OpenSubKey($install).GetValue('InstallRoot') -ne $sdk -or
+              $machine.OpenSubKey($app).GetValue('UninstallString').Trim('"') -ne (Join-Path $sdk 'Uninstall.exe')) {
+              throw 'Expected the installation and registrations to survive the rejected request'
+          }
+          $env:VFOX_ASK_SKIP_WINDOWS_CLEANUP = $null
+          $PSNativeCommandUseErrorActionPreference = $true
+          mise uninstall $tool
+          if ((Test-Path -LiteralPath $sdk) -or $machine.OpenSubKey($app) -or $machine.OpenSubKey($install)) {
+              throw 'mise left the Elixir SDK or its registrations behind'
+          }
+
       - name: Install vfox 1.1.1
         run: |
           $ErrorActionPreference = 'Stop'

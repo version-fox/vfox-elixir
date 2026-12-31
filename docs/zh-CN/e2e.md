@@ -15,6 +15,7 @@
 另一个工作流 `.github/workflows/mise_e2e_test.yaml` 把 [mise](https://mise.jdx.dev/) 固定为 `2026.12.22`，在 `ubuntu-24.04`、`macos-latest` 和 `windows-latest` 上分别做两项检查：
 
 1. **通过插件安装。** mise 把检出的代码链接为 `vfox-elixir-ci` 插件，用内置后端选择 Erlang/OTP `28.3.3`。不刷新 `PATH`，直接通过链接的插件安装 Elixir `1.19.5`（Windows 上为 `1.19.5-elixir-otp-28`），再用 `mise exec` 检查 `elixir --version` 的输出并运行 `assets/hello.ex`。
+   离线时，`.exenv-version` 必须选中已安装的 `1.19.5` 构建，并忽略 `1.18.4`。在 Windows CI 中请求跳过清理后，SDK 和注册表项必须保留；正常执行 `mise uninstall` 后，两者都必须移除。
 2. **检测 mise 原生安装的 Elixir。** 通过 `mise use -g erlang@27.3.4.5` 和 `mise install elixir@1.18.4` 使用 mise 内置后端安装。工作流先确认 `1` 和 `1.18` 别名存在，再把同一份检出代码打成 zip，在全新的 `VFOX_HOME` 中将插件添加到 vfox `1.1.1`。执行 `vfox link --detect elixir -y` 后，必须只链接 `1.18.4`，且目标必须是 `mise where elixir@1.18.4` 输出的目录。
 
 ## 本地运行
@@ -64,6 +65,7 @@ docker run --rm -v "$PWD:/src:ro" -v vfox-elixir-e2e-cache:/cache -e E2E_VFOX_HO
 1. **vfox version** 输出被测 vfox 的版本号，不做断言。
 2. **add plugins** 先删除同一主目录中上次运行留下的 Elixir 插件及其安装，然后从工作区中 `metadata.lua`、`hooks/*.lua`、`lib/*.lua` 和 `lib/uninstall.ps1` 打成的 zip 添加 `elixir`。如果主目录中还没有 `erlang` 插件，则从 `E2E_ERLANG_SOURCE` 添加它。
 3. **installer in a spaced home**（仅 Windows）把两个 Elixir 版本装到路径含空格的主目录中。卸载第一份后，第二份的两个注册表项、`VERSION` 和 `bin\elixir.bat` 必须保留。卸载第二份后，两个注册表项都必须消失。随后让 `InstallRoot` 和 `UninstallString` 分别指向两个版本，再次测试每次卸载是否只删除自己的记录。测试子进程继承 `Restricted`，不会更改机器的 PowerShell 执行策略。
+   如果文件锁允许删除 `Uninstall.exe` 但拒绝读取，卸载必须失败，两份安装都要保留。
    [跳过清理的测试](platforms.md#只为一份安装跳过清理)先验证即使连接着控制台，管道传入的 `S` 也无法确认。接着用独立控制台分别按 `N` 取消，按小写 `s` 等待超时，再在文件被占用和释放后按大写 `S` 确认。核对两个注册表项和另一份安装后，测试会重新安装刚删除的版本，以便正常清理。
 4. **erlang** 安装 `erlang@<E2E_ERLANG_VERSION>`。如果主目录中已经有它，并且 `erl` 报告的 OTP 主版本号正确，则跳过安装；否则重新安装。然后检查 `erl` 报告的是该主版本号。
 5. **elixir** 安装 Elixir，并用它运行 `hello.ex`：

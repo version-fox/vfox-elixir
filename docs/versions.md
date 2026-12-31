@@ -68,6 +68,8 @@ When `legacyVersionFile.enable` is on (the default) and the project has no expli
 - `latest_installed` selects the newest installed stable release with that prefix.
 - `latest_available` looks up the newest matching stable release in the platform's release list and selects it only if it is installed.
 
+When you enable idiomatic version files for this plugin in mise, it checks the local version directories for that tool name, including a linked plugin's alias. It ignores moving links and directories without an Elixir launcher. It does not query the remote release list.
+
 The file never triggers an install. If nothing matches, it makes no selection. Use UTF-8 (with or without a BOM) or UTF-16 with a BOM. Files larger than 4 KiB are ignored.
 
 ## Pre-releases

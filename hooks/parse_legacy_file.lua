@@ -68,8 +68,33 @@ function PLUGIN:ParseLegacyFile(ctx)
         return {}
     end
     local installed = {}
-    for _, name in ipairs(ctx.getInstalledVersions()) do
-        installed[name] = true
+    local files = package.loaded.file
+    if ctx.strategy == nil and files then
+        -- mise 2026.12.22 implements getInstalledVersions with Available. Use
+        -- its local file API instead, scoped to this plugin's tool name.
+        local base = platform.mise_installs_dir()
+        if not base then
+            return {}
+        end
+        local ok, dirs = pcall(files.list, platform.join(base, platform.basename(RUNTIME.pluginDirPath)))
+        if not ok then
+            return {}
+        end
+        local launcher = platform.is_windows() and "elixir.bat" or "elixir"
+        for _, dir in ipairs(dirs) do
+            -- stat does not follow moving aliases like 1.18 and latest.
+            local found, entry = pcall(files.stat, dir)
+            if found and entry and entry.is_dir then
+                local readable, bin = pcall(files.stat, platform.child(dir, "bin", launcher))
+                if readable and bin and bin.is_file then
+                    installed[platform.basename(dir)] = true
+                end
+            end
+        end
+    else
+        for _, name in ipairs(ctx.getInstalledVersions()) do
+            installed[name] = true
+        end
     end
     if request:match("^%d+$") or request:match("^%d+%.%d+$") then
         if ctx.strategy == "latest_installed" then
