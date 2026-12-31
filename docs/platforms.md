@@ -77,6 +77,8 @@ This page was not tested on Windows. The Windows install path is covered by the 
 
 The official installer shares two registry keys across Elixir versions. When both point to the version you remove with `vfox uninstall`, the plugin runs that copy's `Uninstall.exe` silently and waits for it to finish. If the entries point to different installations, the plugin removes only the entries that match this copy. It never runs a command from the registry.
 
+The plugin runs the local cleanup script with `RemoteSigned` for that Windows PowerShell process only. It does not change your saved execution policy. Group Policy still applies.
+
 If cleanup fails, check the error and retry with the permissions used to install. Removing a linked version only removes the link. Hex packages do not use the Windows installer.
 
 ## Erlang/OTP

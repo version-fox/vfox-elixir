@@ -63,7 +63,7 @@ docker run --rm -v "$PWD:/src:ro" -v vfox-elixir-e2e-cache:/cache -e E2E_VFOX_HO
 
 1. **vfox version** 输出被测 vfox 的版本号，不做断言。
 2. **add plugins** 先删除同一主目录中上次运行留下的 Elixir 插件及其安装，然后从工作区中 `metadata.lua`、`hooks/*.lua`、`lib/*.lua` 和 `lib/uninstall.ps1` 打成的 zip 添加 `elixir`。如果主目录中还没有 `erlang` 插件，则从 `E2E_ERLANG_SOURCE` 添加它。
-3. **installer in a spaced home**（仅 Windows）把两个 Elixir 版本装到路径含空格的主目录中。卸载第一份后，第二份的两个注册表项、`VERSION` 和 `bin\elixir.bat` 必须保留。卸载第二份后，两个注册表项都必须消失。这一步不需要 Erlang/OTP。
+3. **installer in a spaced home**（仅 Windows）把两个 Elixir 版本装到路径含空格的主目录中。卸载第一份后，第二份的两个注册表项、`VERSION` 和 `bin\elixir.bat` 必须保留。卸载第二份后，两个注册表项都必须消失。随后让 `InstallRoot` 和 `UninstallString` 分别指向两个版本，再次测试每次卸载是否只删除自己的记录。测试子进程继承 `Restricted`，不会更改机器的 PowerShell 执行策略。
 4. **erlang** 安装 `erlang@<E2E_ERLANG_VERSION>`。如果主目录中已经有它，并且 `erl` 报告的 OTP 主版本号正确，则跳过安装；否则重新安装。然后检查 `erl` 报告的是该主版本号。
 5. **elixir** 安装 Elixir，并用它运行 `hello.ex`：
    - Linux 和 macOS：`vfox install elixir@1.16.2`，然后运行 `vfox exec erlang@26.2.3 elixir@1.16.2 -- elixir hello.ex`。

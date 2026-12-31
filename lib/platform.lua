@@ -91,6 +91,16 @@ function platform.shell_quote(value)
     return "'" .. value:gsub("'", "'\\''") .. "'"
 end
 
+--- cmd.exe can expand variables inside quotes. Rebuild a path from its UTF-8
+--- bytes in PowerShell so neither shell interprets characters in the path.
+function platform.powershell_path(path)
+    local bytes = {}
+    for i = 1, #path do
+        bytes[i] = path:byte(i)
+    end
+    return "([Text.Encoding]::UTF8.GetString([byte[]](" .. table.concat(bytes, ",") .. ")))"
+end
+
 --- Returns every line of a shell command's output, without surrounding
 --- whitespace and without blank lines. Returns {} when the command cannot run.
 --- The lines are read one at a time with read("*l"), not with lines(): on Windows

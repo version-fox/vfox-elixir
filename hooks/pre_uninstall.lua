@@ -26,15 +26,14 @@ function PLUGIN:PreUninstall(ctx)
         return
     end
     local script = platform.child(RUNTIME.pluginDirPath, "lib", "uninstall.ps1")
-    -- cmd.exe expands environment variables even inside quoted arguments.
-    if sdk:find('[%c"%%!]') or script:find('[%c"%%!]') then
-        error("Unsafe Windows uninstall path: check VFOX_HOME and storage.sdkPath.", 0)
-    end
-    local cmd = [[""%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -File ]]
-        .. platform.shell_quote(script)
-        .. " "
-        .. platform.shell_quote(sdk)
-        .. '"'
+    -- Allow the bundled local script on Windows clients for this process only.
+    -- Group Policy still takes precedence. Older installs can contain ! and %.
+    local cmd = [[""%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive ]]
+        .. [[-ExecutionPolicy RemoteSigned -Command "$ErrorActionPreference = 'Stop'; & ]]
+        .. platform.powershell_path(script)
+        .. " -Sdk "
+        .. platform.powershell_path(sdk)
+        .. '""'
     if os.execute(cmd) ~= 0 then
         error("Could not clean up the Elixir Windows installer. Check the error above and retry.", 0)
     end

@@ -183,6 +183,14 @@ links[mise] = { ["1.19"] = [[\\?\]] .. mise .. "\\" .. release }
 commands["where elixir 2>nul"] = { mise .. [[\1.19\bin\elixir.bat]] }
 check("MISE_DATA_DIR", release .. " " .. mise .. "\\" .. release .. " (installed by mise)", found(plugin:Detect({})))
 
-data_dir = [[D:\%TEMP%\!name!]]
+data_dir = [[\\server\share\mise]]
+mise = data_dir .. [[\installs\elixir]]
+dirs[mise] = { "1", release }
+install(mise .. [[\1]], "1.19.5")
+install(mise .. "\\" .. release, "1.19.5")
+links[mise] = { ["1"] = [[\\?\UNC\SERVER\share\mise\installs\elixir\]] .. release }
 commands = {}
+check("UNC alias", release .. " " .. mise .. "\\" .. release .. " (installed by mise)", found(plugin:Detect({})))
+
+data_dir = [[D:\%TEMP%\!name!]]
 check("cmd.exe expansions are not used as paths", "", found(plugin:Detect({})))
