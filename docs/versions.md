@@ -58,6 +58,18 @@ The scope is set with the flags of `vfox use`: `-g` (global), `-p` (project, wri
 
 `vfox exec` does not do this mapping. It looks for the name as it is installed, so `vfox exec elixir@1.16.2 -- elixir --version` installs the source release `1.16.2` instead of running `1.16.2-otp-26`. Give the complete name to `exec`, as in `vfox exec erlang@26.2.3 elixir@1.16.2-otp-26 -- elixir --version`: `elixir` also needs Erlang/OTP, and `exec` adds only Elixir's directory to `PATH`. Or select both with `vfox use` in a shell with the hook loaded, and run `elixir` directly. On Windows the program needs its extension, `elixir.bat`, see [troubleshooting.md](troubleshooting.md#vfox-exec-does-not-find-erl-or-elixir-on-windows).
 
+## exenv projects
+
+When `legacyVersionFile.enable` is on (the default) and the project has no explicit Elixir selection, vfox reads the first nonblank line of `.exenv-version`. A line containing `1.18.4` selects the exact installed name first, then the build with the highest OTP number, such as `1.18.4-otp-28` or `1.18.4-elixir-otp-28`. A full build name selects only that build.
+
+`legacyVersionFile.strategy` controls short names such as `1` and `1.18`:
+
+- `specified` (default) matches the name as written, without expanding a prefix.
+- `latest_installed` selects the newest installed stable release with that prefix.
+- `latest_available` looks up the newest matching stable release in the platform's release list and selects it only if it is installed.
+
+The file never triggers an install. If nothing matches, it makes no selection. Use UTF-8 (with or without a BOM) or UTF-16 with a BOM. Files larger than 4 KiB are ignored.
+
 ## Pre-releases
 
 Pre-releases use the same pattern: `1.20.0-rc.6` on Linux and macOS, and `1.19.0-rc.2-elixir-otp-28` on Windows.

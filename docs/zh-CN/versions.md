@@ -58,6 +58,18 @@ Hex 和 Windows 的版本名以 `-otp-<N>` 或 `-elixir-otp-<N>` 结尾。`<N>` 
 
 `vfox exec` 不做这种映射，它只按已安装的完整名字查找。因此 `vfox exec elixir@1.16.2 -- elixir --version` 会去安装源码版 `1.16.2`，而不是运行 `1.16.2-otp-26`。用 `exec` 时请写完整名字，例如 `vfox exec erlang@26.2.3 elixir@1.16.2-otp-26 -- elixir --version`：`elixir` 还需要 Erlang/OTP，而 `exec` 只把 Elixir 的目录加入 `PATH`。也可以在已挂载钩子的 Shell 中用 `vfox use` 选中两者，然后直接运行 `elixir`。Windows 上程序名需要带扩展名 `elixir.bat`，见 [troubleshooting.md](troubleshooting.md#vfox-exec-在-windows-上找不到-erl-或-elixir)。
 
+## exenv 项目
+
+当 `legacyVersionFile.enable` 开启（默认开启）且项目未明确指定 Elixir 版本时，vfox 会读取 `.exenv-version` 的第一个非空行。写 `1.18.4` 时，优先选中已安装的同名版本，其次选择 OTP 编号最大的构建，例如 `1.18.4-otp-28` 或 `1.18.4-elixir-otp-28`。写完整构建名时只匹配该构建。
+
+`legacyVersionFile.strategy` 决定如何处理 `1`、`1.18` 等短名称：
+
+- `specified`（默认）：按原名匹配，不展开版本前缀。
+- `latest_installed`：从已安装的稳定版中选择匹配该前缀的最新版。
+- `latest_available`：从当前平台的发行列表中查找匹配该前缀的最新稳定版，仅当它已安装时才选中。
+
+该文件不会触发安装。没有匹配时，插件不指定版本。文件支持 UTF-8（可带 BOM）和带 BOM 的 UTF-16。超过 4 KiB 的文件会被忽略。
+
 ## 预发布版本
 
 预发布版本使用同样的格式：Linux 和 macOS 上是 `1.20.0-rc.6`，Windows 上是 `1.19.0-rc.2-elixir-otp-28`。

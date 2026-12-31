@@ -125,24 +125,51 @@ function platform.first_line(command)
 end
 
 --- Lists the immediate children of a directory as full paths, or {}.
---- Files appear too on Unix; callers check what they expect.
-function platform.list_children(dir)
+--- On Windows, optionally return the first target of each directory link
+--- or junction as well. Files appear too on Unix; callers check what they expect.
+function platform.list_children(dir, with_targets)
     if dir == nil or dir == "" then
         return {}
     end
     local command
     if platform.is_windows() then
-        command = "dir /b /ad " .. platform.shell_quote(dir) .. " 2>nul"
+        -- cmd.exe expands variables even inside double quotes.
+        if dir:find('[%c"%%!]') then
+            return {}
+        end
+        if with_targets then
+            -- Read each name and its first target together, in the same encoding.
+            -- Keep the directory out of the PowerShell source. A Windows file
+            -- name cannot contain the delimiter |.
+            local script = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); "
+                .. "Get-ChildItem -LiteralPath $env:VFOX_ELIXIR_DIR -Force -Directory "
+                .. "| ForEach-Object { $_.Name + '|' + ($_.Target -join '') }"
+            command = "set "
+                .. platform.shell_quote("VFOX_ELIXIR_DIR=" .. dir)
+                .. [[ && "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command ]]
+                .. platform.shell_quote(script)
+                .. " 2>nul"
+        else
+            command = "dir /b /ad " .. platform.shell_quote(dir) .. " 2>nul"
+        end
     else
         command = "ls -1 " .. platform.shell_quote(dir) .. " 2>/dev/null"
     end
-    local result = {}
-    for _, name in ipairs(platform.lines(command)) do
-        if name ~= "." and name ~= ".." then
-            table.insert(result, platform.join(dir, name))
+    local result, targets = {}, {}
+    for _, line in ipairs(platform.lines(command)) do
+        local name, target = line, nil
+        if platform.is_windows() and with_targets then
+            name, target = line:match("^([^|]+)|(.*)$")
+        end
+        if name and name ~= "." and name ~= ".." then
+            local path = platform.join(dir, name)
+            table.insert(result, path)
+            if target and target ~= "" then
+                targets[path] = target
+            end
         end
     end
-    return result
+    return result, targets
 end
 
 --- Returns true when the path can be opened for reading. A directory counts

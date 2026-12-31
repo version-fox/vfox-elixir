@@ -16,6 +16,7 @@ package e2e
 
 import (
 	"io/fs"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -48,6 +49,23 @@ func TestE2E(t *testing.T) {
 		t.Fatal("Erlang/OTP is needed by the Elixir steps")
 	}
 	t.Run("elixir", s.installOfficialElixir)
+	t.Run("exenv project", func(t *testing.T) {
+		dir := s.newWorkDir(t)
+		text := "\uFEFF\r\n" + s.elixirVersion + "\r\n"
+		if err := os.WriteFile(filepath.Join(dir, ".exenv-version"), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		s.mustVfox(t, dir, nil, "env", "-s", "bash")
+		version := officialVersion(s.elixirVersion, s.otp)
+		want, err := os.Stat(filepath.Join(s.sdkDir("elixir", version), "elixir-"+version))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := os.Stat(filepath.Join(dir, ".vfox", "sdks", "elixir"))
+		if err != nil || !os.SameFile(got, want) {
+			t.Fatalf(".exenv-version did not select elixir@%s: %v", version, err)
+		}
+	})
 	t.Run("hex mirror", s.installHexMirror)
 	t.Run("search lists", s.searchLists)
 	t.Run("use not installed", s.useNotInstalled)

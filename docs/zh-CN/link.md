@@ -33,14 +33,16 @@ Linux 和 macOS：
 - `/usr/local` 和 `/opt` 下的每个子目录。
 - `PATH` 上的 `elixir` 命令，解析符号链接之后的位置。
 
-对 asdf 和 mise，插件会跳过指向同级目录的符号链接，例如 mise 的 `1`、`1.16` 和 `global` 别名。通过 `mise link` 链接的外部安装仍会列出。
-
 Windows：
 
 - `%USERPROFILE%\scoop\apps\elixir`：每个子目录（Scoop）。名字取自 `VERSION`。
-- `%LOCALAPPDATA%\mise\installs\elixir`：每个子目录，以目录名作为名字（mise）。
+- `%MISE_DATA_DIR%\installs\elixir`；未设置 `MISE_DATA_DIR` 时为 `%LOCALAPPDATA%\mise\installs\elixir`：每个子目录，以目录名作为名字（mise）。
 - `%ProgramFiles%\Elixir`、`%ProgramFiles(x86)%\Elixir` 和 `%LOCALAPPDATA%\Programs\Elixir`：它们本身就是安装目录。名字取自 `VERSION`。
 - `where elixir` 输出的每一行。
+
+对 asdf 和 mise，插件会跳过指向同级目录的链接。例如，执行 `mise install elixir@1.18.4` 后，只列出 `1.18.4`，不列出 `1`、`1.18` 或 `global` 等别名。插件只检查链接直接指向的目标，因此通过 `mise link` 链接的外部安装仍会以自己的名字列出。
+
+在 Windows 上，插件用 Windows PowerShell 读取符号链接和目录联接（junction）。如果展开后的 Scoop 或 mise 目录路径包含 `%` 或 `!` 字符，插件会跳过该目录，以免 `cmd.exe` 把路径当作变量展开。这时可以[手动链接](#手动链接)。
 
 目录是否为安装目录，取决于它是否包含可执行的 `bin/elixir`（Windows 为 `bin\elixir.bat`），并且包含 `VERSION` 文件或 `lib/elixir/ebin/elixir.app` 之一。
 

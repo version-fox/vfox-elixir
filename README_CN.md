@@ -45,6 +45,8 @@ elixir --version
 
 Linux 和 macOS 用 `make` 从源码构建 Elixir。在 Windows 上，插件运行官方安装器，版本名以 OTP 版本结尾，例如 `1.16.2-elixir-otp-26`。各平台的要求见 [平台](docs/zh-CN/platforms.md)，版本名的规则见 [版本与命名](docs/zh-CN/versions.md)。
 
+如果项目中有 [`.exenv-version` 文件](docs/zh-CN/versions.md#exenv-项目)，vfox 可以据此选择已安装的 Elixir，包括带 OTP 后缀的构建。没有匹配时不会自动安装。
+
 ## Windows
 
 ```powershell

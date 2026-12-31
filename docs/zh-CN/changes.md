@@ -4,6 +4,18 @@
 
 每个版本的变化，按用户能察觉到的方式记录。
 
+## 未发布
+
+### 修复
+
+- 在 Windows 上，`vfox uninstall` 会清理待卸载 Elixir 版本的注册表项，并保留属于其他安装的记录（#72）。
+- 在 Windows 上，`vfox link --detect elixir` 会跳过 `1` 和 `1.18` 等 mise 别名，保留指向外部安装的链接（#73）。
+
+### 新增
+
+- 项目可以通过 [`.exenv-version` 文件](versions.md#exenv-项目)选择已安装的 Elixir，包括带 OTP 后缀的构建（#74）。
+- Linux、macOS 和 Windows 的 CI 用 mise 2026.12.22 测试本次检出的插件，并检查 vfox 是否只链接 mise 的实际版本目录（#75）。
+
 ## 1.0.9 - 2026-12-30
 
 ### 安全修复

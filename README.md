@@ -45,6 +45,8 @@ elixir --version
 
 Linux and macOS build Elixir from source with `make`. On Windows, the plugin runs the official installer, and the names end in the OTP version, such as `1.16.2-elixir-otp-26`. See [platforms.md](docs/platforms.md) for the requirements of each platform, and [versions.md](docs/versions.md) for the names.
 
+If your project has an [`.exenv-version` file](docs/versions.md#exenv-projects), vfox can select a matching installed build, including one with an OTP suffix. It does not install a missing version.
+
 ## Windows
 
 ```powershell

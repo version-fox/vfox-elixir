@@ -4,6 +4,18 @@
 
 What changed in each release, as a user notices it.
 
+## Unreleased
+
+### Fixed
+
+- On Windows, `vfox uninstall` cleans up the removed Elixir installation's registry entries and preserves entries owned by another installation (#72).
+- On Windows, `vfox link --detect elixir` now skips mise aliases such as `1` and `1.18` but keeps links to external installations (#73).
+
+### Added
+
+- Projects with an [`.exenv-version` file](versions.md#exenv-projects) can select an installed Elixir release, including a build with an OTP suffix (#74).
+- CI tests this checkout with mise 2026.12.22 on Linux, macOS and Windows and checks that vfox links only the real mise version directory (#75).
+
 ## 1.0.9 - 2026-12-30
 
 ### Security

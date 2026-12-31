@@ -17,6 +17,7 @@
 package e2e
 
 import (
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -59,10 +60,11 @@ func officialVersion(elixir, otp string) string {
 // and %ProgramFiles%; the last one is only read, never written.
 func isolatedEnv(userHome string) map[string]string {
 	return map[string]string{
-		"USERPROFILE":  userHome,
-		"HOME":         userHome,
-		"LOCALAPPDATA": filepath.Join(userHome, "AppData", "Local"),
-		"APPDATA":      filepath.Join(userHome, "AppData", "Roaming"),
+		"USERPROFILE":   userHome,
+		"HOME":          userHome,
+		"LOCALAPPDATA":  filepath.Join(userHome, "AppData", "Local"),
+		"APPDATA":       filepath.Join(userHome, "AppData", "Roaming"),
+		"MISE_DATA_DIR": filepath.Join(userHome, "AppData", "Local", "mise"),
 	}
 }
 
@@ -157,11 +159,8 @@ func (s *suite) checkHexSearch(t *testing.T) {
 	}
 }
 
-// installSpacedHome installs an official Elixir build into a vfox home whose path
-// has a space, as the home of a Windows account with a space in its name would
-// be, and checks the files that the installer writes. It needs no Erlang/OTP: the
-// step checks the command line that the installer runs with, whose paths must be
-// quoted for a space to survive.
+// installSpacedHome checks the installer and uninstaller with spaces in both
+// paths. No Erlang/OTP is needed to exercise the shared registry entries.
 func (s *suite) installSpacedHome(t *testing.T) {
 	t.Helper()
 
@@ -178,13 +177,43 @@ func (s *suite) installSpacedHome(t *testing.T) {
 	// shared home of the suite is left alone.
 	extra := map[string]string{"VFOX_HOME": home}
 	s.downloadVfox(t, extra, "add", "--source", s.pluginZip, "elixir")
+	other := "1.19.5-elixir-otp-28"
+	if version == other {
+		other = "1.16.2-elixir-otp-26"
+	}
+	s.downloadVfox(t, extra, "install", "-y", "elixir@"+other)
+	checkRegistration(t, filepath.Join(home, "cache", "elixir", "v-"+other, "elixir-"+other))
+
 	result := s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
 	checkInstaller(t, result.output(), installer)
 	sdk := filepath.Join(home, "cache", "elixir", "v-"+version, "elixir-"+version)
+	checkRegistration(t, sdk)
+	s.mustVfox(t, "", extra, "uninstall", "elixir@"+other)
+	checkRegistration(t, sdk)
 	for _, file := range []string{"VERSION", filepath.Join("bin", "elixir.bat")} {
 		if !pathExists(filepath.Join(sdk, file)) {
 			t.Fatalf("the installer wrote no %s under %s\n--- output ---\n%s",
 				file, sdk, result.output())
+		}
+	}
+	s.mustVfox(t, "", extra, "uninstall", "elixir@"+version)
+	checkRegistration(t, "")
+}
+
+// An empty SDK means neither entry should remain after removing the owner.
+func checkRegistration(t *testing.T, sdk string) {
+	t.Helper()
+	for key, value := range map[string]string{
+		`HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Elixir`: "UninstallString",
+		`HKLM\Software\Elixir\Elixir`:                                     "InstallRoot",
+	} {
+		out, err := exec.CommandContext(t.Context(), "reg.exe", "query", key, "/v", value, "/reg:32").CombinedOutput()
+		if sdk == "" {
+			if err == nil {
+				t.Errorf("%s still registered after uninstall:\n%s", key, out)
+			}
+		} else if err != nil || !strings.Contains(strings.ToLower(string(out)), strings.ToLower(sdk)) {
+			t.Fatalf("%s does not point to %s: %v\n%s", key, sdk, err, out)
 		}
 	}
 }

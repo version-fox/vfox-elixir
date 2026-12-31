@@ -73,7 +73,8 @@ end
 local function normalize(path)
     local value = path:gsub("\\", "/"):gsub("/+$", "")
     if platform.is_windows() then
-        value = value:lower()
+        -- Junctions can report a \\?\ or \??\ prefix, including for UNC paths.
+        value = value:lower():gsub("^/[/?]%?/unc/", "//"):gsub("^/[/?]%?/", "")
     end
     return value
 end
@@ -81,17 +82,19 @@ end
 --- mise creates links such as 1, 1.16 and global beside the installed
 --- version. Read just the first hop: the version may itself be a mise link
 --- to an external installation, which we want to keep.
-local function sibling_link(path)
+local function sibling_link(path, targets)
+    local target
     if platform.is_windows() then
-        return false
+        target = targets[path]
+    else
+        target = platform.first_line("readlink " .. platform.shell_quote(path) .. " 2>/dev/null")
     end
-    local target = platform.first_line("readlink " .. platform.shell_quote(path) .. " 2>/dev/null")
     if not target then
         return false
     end
-    target = target:gsub("/+$", "")
+    target = normalize(target)
     local parent = platform.dirname(target)
-    return not target:find("/", 1, true) or parent == "." or parent == platform.dirname(path)
+    return not target:find("/", 1, true) or parent == "." or parent == platform.dirname(normalize(path))
 end
 
 --- Returns true when path is dir itself or lies under it.
@@ -139,10 +142,11 @@ end
 
 local function windows_places(userprofile)
     local localappdata = platform.env("LOCALAPPDATA") or platform.child(userprofile, "AppData", "Local")
+    local mise = platform.env("MISE_DATA_DIR") or platform.child(localappdata, "mise")
     local programfiles = platform.env("ProgramFiles") or "C:\\Program Files"
     local places = {
         place(platform.child(userprofile, "scoop", "apps", "elixir"), "installed by Scoop", "children", false),
-        place(platform.child(localappdata, "mise", "installs", "elixir"), "installed by mise", "children", true),
+        place(platform.child(mise, "installs", "elixir"), "installed by mise", "children", true),
         place(platform.child(programfiles, "Elixir"), "system Elixir", "home", false),
         place(platform.child(localappdata, "Programs", "Elixir"), "system Elixir", "home", false),
     }
@@ -230,8 +234,12 @@ function detect.find_all()
         if place_item.kind == "home" then
             consider(place_item.path, place_item.note, place_item.dir_names)
         else
-            for _, child in ipairs(platform.list_children(place_item.path)) do
-                if not place_item.dir_names or not sibling_link(child) then
+            local children, targets = platform.list_children(place_item.path, place_item.dir_names)
+            for _, child in ipairs(children) do
+                if place_item.dir_names and sibling_link(child, targets) then
+                    -- `where elixir` may also find the alias on PATH.
+                    seen_roots[normalize(child)] = true
+                else
                     consider(child, place_item.note, place_item.dir_names)
                 end
             end

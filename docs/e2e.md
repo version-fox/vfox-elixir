@@ -12,9 +12,14 @@ The end-to-end suite in `tests/e2e` uses the real `vfox` on the host to install 
 
 The workflow is `.github/workflows/e2e.yml`. The suite adds the plugin from the working tree, so the tests check the code that you push.
 
-`.github/workflows/mise_e2e_test.yaml` runs the plugin through [mise](https://mise.jdx.dev/) on Ubuntu 24.04 and macOS. It links the working tree as the mise plugin `vfox-elixir-ci`, installs Erlang/OTP with the published vfox-erlang plugin, then installs Elixir from the linked plugin and runs `hello.ex`. It does not run on Windows, and it does not test the hex mirror.
+The separate `.github/workflows/mise_e2e_test.yaml` workflow pins [mise](https://mise.jdx.dev/) to `2026.12.22` and runs two checks on `ubuntu-24.04`, `macos-latest` and `windows-latest`:
+
+1. **Install through the plugin.** mise links the checkout as `vfox-elixir-ci` and selects Erlang/OTP `28.3.3` with its built-in backend. Without refreshing `PATH`, it installs Elixir `1.19.5` through the linked plugin (`1.19.5-elixir-otp-28` on Windows). `mise exec` checks `elixir --version` and runs `assets/hello.ex`.
+2. **Detect a native mise install.** `mise use -g erlang@27.3.4.5` and `mise install elixir@1.18.4` use mise's built-in backends. The workflow checks that the `1` and `1.18` aliases exist, then adds a zip of the same checkout to vfox `1.1.1` in a fresh `VFOX_HOME`. After `vfox link --detect elixir -y`, only `1.18.4` may be linked, and its target must be the directory printed by `mise where elixir@1.18.4`.
 
 ## Run it locally
+
+On Windows use a disposable machine. Even with a temporary home, the official installers write to the system registry and the uninstall test removes entries for its copies.
 
 You need vfox 1.1.0 or later and Go 1.27.1. In `tests/e2e`:
 
@@ -57,24 +62,25 @@ Each vfox process starts without the variables whose names begin with `VFOX_` or
 The steps below run in order, and each one logs its commands and their output. A command that downloads (`vfox add` of the Erlang/OTP plugin, and every `vfox install`) is tried up to five times, 10 seconds apart, when the download fails on the network. Any other failure, such as a build that fails, stops the test at once.
 
 1. **vfox version** prints the version of vfox under test. It asserts nothing.
-2. **add plugins** removes an Elixir plugin left by an earlier run in the same home, together with its installs, then adds `elixir` from a zip of `metadata.lua`, `hooks/*.lua` and `lib/*.lua` in the working tree. It adds `erlang` from `E2E_ERLANG_SOURCE`, unless the home already has that plugin.
-3. **installer in a spaced home** (Windows only) installs Elixir into a new home whose path has a space, from the same zip, and checks that the installer wrote `VERSION` and `bin\elixir.bat` under the install directory. It needs no Erlang/OTP. The step is skipped on Linux and macOS.
+2. **add plugins** removes an Elixir plugin left by an earlier run in the same home, together with its installs, then adds `elixir` from a zip of `metadata.lua`, `hooks/*.lua`, `lib/*.lua` and `lib/uninstall.ps1` in the working tree. It adds `erlang` from `E2E_ERLANG_SOURCE`, unless the home already has that plugin.
+3. **installer in a spaced home** (Windows only) installs two Elixir versions into a home whose path contains a space. Removing the first must leave both registry entries, `VERSION` and `bin\elixir.bat` for the second. Removing the second must clear both entries. This step needs no Erlang/OTP.
 4. **erlang** installs `erlang@<E2E_ERLANG_VERSION>`. If the home already has it and `erl` reports the OTP major version, the install is skipped. Otherwise it is installed again. Then the suite checks that `erl` reports that major version.
 5. **elixir** installs Elixir and runs `hello.ex` with it:
    - Linux and macOS: `vfox install elixir@1.16.2`, then `vfox exec erlang@26.2.3 elixir@1.16.2 -- elixir hello.ex`.
    - Windows: `vfox install elixir@1.16.2-elixir-otp-26`, then `vfox exec erlang@26.2.3 elixir@1.16.2-elixir-otp-26 -- elixir.bat hello.ex`.
 
    `hello.ex` is a copy of `assets/hello.ex`, made in a new directory. The output must contain `Hello world from Elixir`.
-6. **hex mirror**:
-   - Linux and macOS: `VFOX_ELIXIR_MIRROR=hex vfox install elixir@1.16.2-otp-26`, then the program runs as in step 4.
+6. **exenv project** puts a bare release number after a UTF-8 BOM and a blank line in `.exenv-version`. After `vfox env -s bash`, the project's `.vfox/sdks/elixir` must point to the installed version, including its OTP suffix on Windows.
+7. **hex mirror**:
+   - Linux and macOS: `VFOX_ELIXIR_MIRROR=hex vfox install elixir@1.16.2-otp-26`, then the program runs as in step 5.
    - Windows: the same install must fail, and its output must mention Windows.
-7. **search lists** runs `vfox search elixir`, then `vfox search elixir hex`, then `vfox search elixir` again, in one home. The first and the last list the releases only. On Linux and macOS the middle one lists the hex.pm builds, each noted `pre-built from hex.pm`. On Windows it fails, and says that the hex.pm builds are not available on Windows.
-8. **use not installed** runs `vfox use -g` with `elixir@9.9.9` and `elixir@9.9`, neither of which is installed. Each must fail with `is not installed`, and print no Lua traceback.
-9. **detect** creates a fake Elixir installation in the suite's home directory. It has a launcher that prints `Elixir 1.99.0 (fake)`, and a `VERSION` file that says `1.99.0`.
-   - Linux and macOS: `bin/elixir` under `$HOME/.asdf/installs/elixir/1.99.0-otp-26`. asdf names an installation after its directory, so the name is `1.99.0-otp-26`.
-   - Windows: `bin\elixir.bat` under `%USERPROFILE%\scoop\apps\elixir\1.99.0`. Scoop names an installation after `VERSION`, so the name is `1.99.0`.
+8. **search lists** runs `vfox search elixir`, then `vfox search elixir hex`, then `vfox search elixir` again, in one home. The first and the last list the releases only. On Linux and macOS the middle one lists the hex.pm builds, each noted `pre-built from hex.pm`. On Windows it fails, and says that the hex.pm builds are not available on Windows.
+9. **use not installed** runs `vfox use -g` with `elixir@9.9.9` and `elixir@9.9`, neither of which is installed. Each must fail with `is not installed`, and print no Lua traceback.
+10. **detect** creates a fake Elixir installation in the suite's home directory. It has a launcher that prints `Elixir 1.99.0 (fake)`, and a `VERSION` file that says `1.99.0`.
+    - Linux and macOS: `bin/elixir` under `$HOME/.asdf/installs/elixir/1.99.0-otp-26`. asdf names an installation after its directory, so the name is `1.99.0-otp-26`.
+    - Windows: `bin\elixir.bat` under `%USERPROFILE%\scoop\apps\elixir\1.99.0`. Scoop names an installation after `VERSION`, so the name is `1.99.0`.
 
-   `vfox link --detect -y elixir` must list the installation, and `vfox exec elixir@<name> -- elixir --version` must print `Elixir 1.99.0 (fake)`. On Windows the program is `elixir.bat`.
+    `vfox link --detect -y elixir` must list the installation, and `vfox exec elixir@<name> -- elixir --version` must print `Elixir 1.99.0 (fake)`. On Windows the program is `elixir.bat`.
 
 The files `platform_unix.go` and `platform_windows.go` hold what differs between the platforms: the layout and launcher of the fake installation, the names of the official and hex installs, the names of the programs that run through `vfox exec`, and whether the home may hold a space. On Windows those names keep their extension (`erl.exe`, `elixir.bat`), because vfox 1.1.0 finds a command in the PATH of the SDKs only by the name as typed.
 

@@ -73,6 +73,12 @@ Windows 路径可以包含空格。插件目录（位于 `VFOX_HOME` 下）和 S
 
 本页没有在 Windows 上实际测试。Windows 的安装流程由 E2E 测试覆盖，见 [e2e.md](e2e.md)。
 
+### 在 Windows 上卸载
+
+官方安装器为所有 Elixir 版本共用两个注册表项。如果两项都指向 `vfox uninstall` 要卸载的版本，插件会静默运行该安装目录下的 `Uninstall.exe` 并等待结束。如果两项指向不同的安装，插件只移除属于当前版本的项。插件不会执行注册表中的命令。
+
+如果清理失败，请查看报错，并用安装时的权限重试。卸载链接的版本只会移除链接。Hex 包不使用 Windows 安装器。
+
 ## Erlang/OTP
 
 所有平台都需要 Erlang/OTP。要选择的版本，以及插件如何找到它，见 [erlang.md](erlang.md)。

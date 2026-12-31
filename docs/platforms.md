@@ -73,6 +73,12 @@ Spaces in the Windows paths are fine. Keep control characters and `" % !` out of
 
 This page was not tested on Windows. The Windows install path is covered by the E2E tests, see [e2e.md](e2e.md).
 
+### Uninstalling on Windows
+
+The official installer shares two registry keys across Elixir versions. When both point to the version you remove with `vfox uninstall`, the plugin runs that copy's `Uninstall.exe` silently and waits for it to finish. If the entries point to different installations, the plugin removes only the entries that match this copy. It never runs a command from the registry.
+
+If cleanup fails, check the error and retry with the permissions used to install. Removing a linked version only removes the link. Hex packages do not use the Windows installer.
+
 ## Erlang/OTP
 
 Elixir needs Erlang/OTP on every platform. See [erlang.md](erlang.md) for the versions to pick and how the plugin finds it.
