@@ -4,7 +4,7 @@
 
 What changed in each release, as a user notices it.
 
-## Unreleased
+## 1.0.10 - 2027-01-01
 
 ### Fixed
 
