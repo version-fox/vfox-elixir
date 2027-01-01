@@ -69,7 +69,7 @@ vfox use -g elixir@1.16.2-elixir-otp-26
 - 安装器不会修改 `PATH`。插件通过 vfox 的环境变量加入 `<路径>\bin`。
 - 没有 Hex 预编译包。`VFOX_ELIXIR_MIRROR=hex` 和 `vfox search elixir hex` 都会被拒绝，见 [mirror.md](mirror.md)。
 
-Windows 路径可以包含空格。插件目录（位于 `VFOX_HOME` 下）和 SDK 路径都不能包含控制字符或 `" % !`。安装器要求 `/D=` 后的路径不加引号，因此 SDK 路径还要避开 `^ & | < > ( )`。如果看到 `cmd.exe metacharacter` 错误，请检查 `VFOX_HOME` 和 `storage.sdkPath` 后重试。
+Windows 路径可以包含空格和圆括号，例如 `C:\tools (x86)`。插件目录（位于 `VFOX_HOME` 下）和 SDK 路径都不能包含控制字符或 `" % !`。安装器要求 `/D=` 后的路径不加引号，因此 SDK 路径还要避开 `^ & | < >`。如果看到 `cmd.exe metacharacter` 错误，请检查 `VFOX_HOME` 和 `storage.sdkPath` 后重试。
 
 本页没有在 Windows 上实际测试。Windows 的安装流程由 E2E 测试覆盖，见 [e2e.md](e2e.md)。
 

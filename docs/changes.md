@@ -8,6 +8,7 @@ What changed in each release, as a user notices it.
 
 ### Fixed
 
+- The Windows installer accepts parentheses in plugin and SDK paths such as `C:\tools (x86)` again (#77).
 - On Windows, vfox and mise clean up only the removed Elixir installation's registry entries. An unreadable uninstaller stops normal removal (#72).
 - On Windows, `vfox link --detect elixir` now skips mise aliases such as `1` and `1.18` but keeps links to external installations (#73).
 - Detection and compiler lookup follow mise's custom installation directory, including `XDG_DATA_HOME` and paths starting with `~`.

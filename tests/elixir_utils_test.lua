@@ -65,7 +65,7 @@ check(
         "C:\\Users\\John Doe\\plugin\\1.16.2.exe",
         "C:\\Users\\John Doe\\cache\\elixir"
     ),
-    '"C:\\Users\\John Doe\\plugin\\1.16.2.exe" /S /D=C:\\Users\\John Doe\\cache\\elixir',
+    '@"C:\\Users\\John Doe\\plugin\\1.16.2.exe" /S /D=C:\\Users\\John Doe\\cache\\elixir',
     "installer command"
 )
 

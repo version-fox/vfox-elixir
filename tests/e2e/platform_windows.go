@@ -161,8 +161,8 @@ func (s *suite) checkHexSearch(t *testing.T) {
 	}
 }
 
-// installSpacedHome checks the installer and uninstaller with spaces in both
-// paths. No Erlang/OTP is needed to exercise the shared registry entries.
+// installSpacedHome checks the installer and uninstaller with spaces and
+// parentheses in both paths. No Erlang/OTP is needed for the registry checks.
 func (s *suite) installSpacedHome(t *testing.T) {
 	t.Helper()
 
@@ -171,9 +171,9 @@ func (s *suite) installSpacedHome(t *testing.T) {
 	if !ok {
 		t.Fatalf("%q is not a Windows version name", version)
 	}
-	home := tempDir(t, "vfox home-")
-	if !strings.Contains(home, " ") {
-		t.Fatalf("the temporary home %q has no space", home)
+	home := tempDir(t, "tools (x86)-")
+	if !strings.Contains(home, " (x86)") {
+		t.Fatalf("missing space and parentheses in temporary home %q", home)
 	}
 	// Reproduce the Windows client policy in the child processes only.
 	extra := map[string]string{"VFOX_HOME": home, "PSExecutionPolicyPreference": "Restricted"}

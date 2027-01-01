@@ -54,7 +54,7 @@ docker run --rm -v "$PWD:/src:ro" -v vfox-elixir-e2e-cache:/cache -e E2E_VFOX_HO
 | `E2E_ELIXIR_VERSION` | `1.16.2` | 源码安装和 Hex 安装所用的 Elixir 版本 |
 | `E2E_ERLANG_SOURCE` | `https://github.com/version-fox/vfox-erlang/archive/refs/heads/main.zip` | `vfox add` 获取 `erlang` 插件的来源 |
 
-默认主目录在所有平台上都叫 `vfox-home-…`，且路径不含空格。Windows 上的空格情况由步骤 `installer in a spaced home` 检查，它把 Elixir 安装到名为 `vfox home-…`（含空格）的主目录中。这一步不需要 Erlang/OTP。
+默认主目录在所有平台上都叫 `vfox-home-…`，且路径不含空格。Windows 上的 `installer in a spaced home` 步骤把 Elixir 装到 `tools (x86)-…` 下，检查路径中的空格和圆括号。这一步不需要 Erlang/OTP。
 
 每个 vfox 进程启动时都不带名字以 `VFOX_` 或 `__VFOX_` 开头的变量，因此你 Shell 中的 vfox 设置不会改变测试结果。每个进程的 `HOME` 和 `USERPROFILE` 也都指向测试创建的临时目录，因此你真正的主目录永远不会被读取或写入。
 

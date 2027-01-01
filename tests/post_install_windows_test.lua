@@ -86,8 +86,20 @@ end
 run({ body = checksum, hash = digest:upper() })
 assert(#result.commands == 1 and result.commands[1]:find('" /S /D=', 1, true), "verified installer runs silently once")
 
--- vfox changes version to the copy name, but the installer and its checksum still belong to the release.
+-- cmd.exe must preserve the quoted executable and pass a literal, unquoted NSIS destination.
+local plugin_dir = RUNTIME.pluginDirPath
+RUNTIME.pluginDirPath = [[C:\tools (x86)\plugin\elixir]]
 local original = ctx.sdkInfo.elixir
+ctx.sdkInfo.elixir = { path = [[C:\tools (x86)\cache\elixir]], version = original.version }
+run({ body = checksum, hash = digest })
+assert(
+    result.commands[1]
+        == [[@"C:\tools (x86)\plugin\elixir\1.19.5-elixir-otp-26.exe" /S /D=C:\tools ^(x86^)\cache\elixir]],
+    result.commands[1]
+)
+RUNTIME.pluginDirPath = plugin_dir
+
+-- vfox changes version to the copy name, but the installer and its checksum still belong to the release.
 local release = plugin:PreInstall({ version = original.version })
 local copy = [[C:\Users\u\cache\elixir\v-myex\elixir-myex]]
 ctx.sdkInfo.elixir = { path = copy, version = "myex", note = release.note }
@@ -119,7 +131,7 @@ assert(not result.download and #result.commands == 0, "missing checksum must sto
 -- installer names and unquoted NSIS destinations before writing any file.
 ctx.sdkInfo.elixir = { path = copy, version = [[1.19\other-elixir-otp-26]] }
 run({}, "does not match")
-for _, path in ipairs({ [[C:\sdk&tools]], [[C:\%CACHE%]], [[C:\sdk^dir]], [[C:\sdk!dir]] }) do
+for _, path in ipairs({ [[C:\sdk (x86)&tools]], [[C:\%CACHE%]], [[C:\sdk^dir]], [[C:\sdk!dir]] }) do
     ctx.sdkInfo.elixir = { path = path, version = original.version }
     run({ body = checksum, hash = digest }, "install path")
     assert(not result.download and #result.commands == 0, "unsafe NSIS path: " .. path)

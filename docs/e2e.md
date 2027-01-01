@@ -54,7 +54,7 @@ The named volume keeps the vfox home between runs, so an Erlang/OTP that is alre
 | `E2E_ELIXIR_VERSION` | `1.16.2` | the Elixir version of the source and hex installs |
 | `E2E_ERLANG_SOURCE` | `https://github.com/version-fox/vfox-erlang/archive/refs/heads/main.zip` | where `vfox add` gets the `erlang` plugin |
 
-The default home is named `vfox-home-…` on every platform, and its path has no space. On Windows the space case is checked by the step `installer in a spaced home`, which installs Elixir into a home named `vfox home-…`. That step needs no Erlang/OTP.
+The default home is named `vfox-home-…` on every platform, and its path has no space. On Windows, `installer in a spaced home` checks spaces and parentheses by installing Elixir under `tools (x86)-…`. That step needs no Erlang/OTP.
 
 Each vfox process starts without the variables whose names begin with `VFOX_` or `__VFOX_`, so the vfox settings of your shell do not change the run. Each process also gets `HOME` and `USERPROFILE` set to temporary directories that the suite creates, so your real home directory is never read or written.
 
