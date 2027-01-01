@@ -17,11 +17,16 @@ The user-facing documentation is in `README.md` and `docs/`; the Chinese version
 
 - `metadata.lua`: plugin name, version, dependencies and notes. Do not rename it.
 - `hooks/`: the vfox hooks. `available.lua`, `pre_install.lua`, `post_install.lua`,
-  `pre_use.lua`, `env_keys.lua`, `detect.lua` (for `vfox link --detect`).
-- `lib/`: shared modules. `platform.lua` (paths, shell quoting, command output),
+  `pre_use.lua`, `env_keys.lua`, `detect.lua` (for `vfox link --detect`),
+  `parse_legacy_file.lua` (matching `.exenv-version` to an installed Elixir build) and
+  `pre_uninstall.lua` (Windows cleanup and console confirmation to skip it).
+- `lib/`: shared Lua modules. `platform.lua` (paths, shell quoting, command output),
   `elixir_utils.lua` (version lists, URLs, build and installer commands, Erlang/OTP lookup),
-  `installed_version.lua` (matching a typed version against installed names),
+  `otp.lua` (selecting a compiler for source builds when `erlc` is missing from `PATH`),
+  `installed_version.lua` (matching installed names for `PreUse` and `ParseLegacyFile`) and
   `detect_elixir.lua` (finding installations that vfox did not install).
+- `lib/uninstall.ps1`: runs the Windows uninstaller only if both registry entries match this SDK.
+  If they point to different copies, it removes only the matching entry.
 - `tests/*_test.lua`: offline hook tests, run by `vfox plugin test .` (vfox 1.1.0).
   `tests/post_install_layouts.lua` runs the real PostInstall shell under glua.
 - `tests/e2e/`: the end-to-end suite, a Go program using only the standard library. It drives
