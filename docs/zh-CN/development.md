@@ -12,8 +12,11 @@ hooks/post_install.lua          vfox install：源码构建（Linux、macOS）�
 hooks/pre_use.lua               vfox use：把输入的内容映射到已安装的名字
 hooks/env_keys.lua              已安装版本的 PATH
 hooks/detect.lua                vfox link --detect：本机已有的 Elixir
+hooks/parse_legacy_file.lua     根据 .exenv-version 选择项目版本
+hooks/pre_uninstall.lua         vfox uninstall：清理 Windows 安装器记录
 lib/elixir_utils.lua            版本列表、下载和校验和、Erlang/OTP 查找、Windows 安装器
-lib/installed_version.lua       把名字与已安装的版本匹配（PreUse）
+lib/installed_version.lua       把名字与已安装的版本匹配（PreUse 和 ParseLegacyFile）
+lib/uninstall.ps1               检查 Windows 注册表项的归属并静默卸载
 lib/detect_elixir.lua           查找本机已有的 Elixir（Detect）
 lib/platform.lua                与平台相关的路径、Shell 命令和文件操作
 tests/*_test.lua                离线的钩子测试，用 vfox plugin test 运行
@@ -37,7 +40,8 @@ vfox 会加载 `metadata.lua`，在命令需要时调用对应的钩子，并把
 | `vfox install elixir@1.16.2` | `PreInstall` 返回名字和下载地址。设置 `VFOX_ELIXIR_MIRROR=hex` 时，它还返回 `builds.txt` 中的 SHA-256。vfox 下载压缩包并用 SHA-256 校验；`PreInstall` 没有返回它时，只打印警告。然后解压，并调用 `PostInstall`，它会构建 Elixir（Linux、macOS）或运行安装器（Windows）。设置 `VFOX_ELIXIR_MIRROR=hex` 时它不构建任何东西，只打印名字没有 `-otp-N` 后缀的警告 |
 | `vfox use elixir@1.16.2` | `PreUse` 返回要选中的已安装名字。`EnvKeys` 提供 `PATH` |
 | `vfox link --detect elixir` | `Detect` 返回本机已有的 Elixir 安装 |
-| `vfox uninstall elixir@...` | 没有钩子 |
+| 在 [exenv 项目](versions.md#exenv-项目)中运行 `vfox env` | `ParseLegacyFile` 根据 `ctx.strategy` 从 `ctx.getInstalledVersions()` 中选择版本名，没有匹配时返回空表 |
+| `vfox uninstall elixir@...` | `PreUninstall` 在 `ctx.main.path` 中查找 Windows 卸载程序。仅当安装名完全匹配且用户在控制台确认时[跳过清理](platforms.md#只为一份安装跳过清理)。取消或出错时停止卸载。vfox 对链接版本跳过此钩子。 |
 
 ## 契约
 

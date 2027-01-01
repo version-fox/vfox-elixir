@@ -25,8 +25,8 @@ import (
 )
 
 // pluginFiles lists the files of the plugin under repoRoot that go into the
-// zip, as slash-separated paths relative to repoRoot: metadata.lua, and the Lua
-// files directly under hooks/ and lib/. Tests, assets and the rest of the
+// zip, as slash-separated paths relative to repoRoot: metadata.lua, the Lua
+// files under hooks/ and lib/, and the Windows cleanup script. Tests and the rest of the
 // repository are not part of the plugin. The hooks directory must hold at least
 // one Lua file.
 func pluginFiles(repoRoot string) ([]string, error) {
@@ -42,7 +42,8 @@ func pluginFiles(repoRoot string) ([]string, error) {
 		}
 		found := 0
 		for _, entry := range entries {
-			if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".lua") {
+			cleanup := dir == "lib" && entry.Name() == "uninstall.ps1"
+			if entry.IsDir() || (!strings.HasSuffix(entry.Name(), ".lua") && !cleanup) {
 				continue
 			}
 			files = append(files, dir+"/"+entry.Name())

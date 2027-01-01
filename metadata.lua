@@ -31,6 +31,8 @@ PLUGIN.description =
 --- Ask mise to expose the selected compiler for either Erlang backend.
 PLUGIN.depends = { "erlang", "vfox:version-fox/vfox-erlang" }
 
+PLUGIN.legacyFilenames = { ".exenv-version" }
+
 --- !!! OPTIONAL !!!
 --[[
 NOTE:

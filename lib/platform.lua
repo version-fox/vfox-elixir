@@ -83,12 +83,86 @@ function platform.env(name)
     return value
 end
 
+--- Like mise's var_path, expand only a leading ~ path component, never shell syntax.
+local function mise_path(name)
+    local value = platform.env(name)
+    local windows = platform.is_windows()
+    if not value or (value ~= "~" and not value:match(windows and "^~[/\\]" or "^~/")) then
+        return value
+    end
+
+    -- Only an absolute MISE_TILDE_HOME overrides the user's home. mise folds
+    -- .. in that override, but keeps it in the path following the tilde.
+    local override = platform.env("MISE_TILDE_HOME") or ""
+    local base
+    if windows then
+        override = override:gsub("/", "\\")
+        base = override:match("^%a:\\") or override:match("^\\\\[^\\]+\\[^\\]+")
+    else
+        base = override:match("^/")
+    end
+    local component = windows and "[^/\\]+" or "[^/]+"
+    local parts = {}
+    if base then
+        for part in override:sub(#base + 1):gmatch(component) do
+            if part == ".." then
+                parts[#parts] = nil
+            elseif part ~= "." then
+                table.insert(parts, part)
+            end
+        end
+    else
+        base = platform.env(windows and "USERPROFILE" or "HOME")
+    end
+    for part in value:sub(2):gmatch(component) do
+        if part ~= "." then
+            table.insert(parts, part)
+        end
+    end
+    if not base or #parts == 0 then
+        return base
+    end
+    return platform.join(base, table.concat(parts, platform.separator()))
+end
+
+--- The parent of mise's per-tool directories, or nil without a usable base.
+--- The default data directory uses the real home, not MISE_TILDE_HOME.
+function platform.mise_installs_dir()
+    local installs = mise_path("MISE_INSTALLS_DIR")
+    if installs then
+        return installs
+    end
+    local data = mise_path("MISE_DATA_DIR")
+    if data then
+        return platform.join(data, "installs")
+    end
+    local data_home = mise_path("XDG_DATA_HOME")
+    if platform.is_windows() then
+        local profile = platform.env("USERPROFILE")
+        data_home = data_home or mise_path("LOCALAPPDATA") or (profile and platform.child(profile, "AppData", "Local"))
+    else
+        local home = platform.env("HOME")
+        data_home = data_home or (home and platform.child(home, ".local", "share"))
+    end
+    return data_home and platform.child(data_home, "mise", "installs")
+end
+
 --- Quotes a value for the shell that os.execute uses: cmd.exe on Windows, sh elsewhere.
 function platform.shell_quote(value)
     if platform.is_windows() then
         return '"' .. value:gsub('"', '""') .. '"'
     end
     return "'" .. value:gsub("'", "'\\''") .. "'"
+end
+
+--- cmd.exe can expand variables inside quotes. Rebuild a path from its UTF-8
+--- bytes in PowerShell so neither shell interprets characters in the path.
+function platform.powershell_path(path)
+    local bytes = {}
+    for i = 1, #path do
+        bytes[i] = path:byte(i)
+    end
+    return "([Text.Encoding]::UTF8.GetString([byte[]](" .. table.concat(bytes, ",") .. ")))"
 end
 
 --- Returns every line of a shell command's output, without surrounding
@@ -125,24 +199,51 @@ function platform.first_line(command)
 end
 
 --- Lists the immediate children of a directory as full paths, or {}.
---- Files appear too on Unix; callers check what they expect.
-function platform.list_children(dir)
+--- On Windows, optionally return the first target of each directory link
+--- or junction as well. Files appear too on Unix; callers check what they expect.
+function platform.list_children(dir, with_targets)
     if dir == nil or dir == "" then
         return {}
     end
     local command
     if platform.is_windows() then
-        command = "dir /b /ad " .. platform.shell_quote(dir) .. " 2>nul"
+        -- cmd.exe expands variables even inside double quotes.
+        if dir:find('[%c"%%!]') then
+            return {}
+        end
+        if with_targets then
+            -- Read each name and its first target together, in the same encoding.
+            -- Keep the directory out of the PowerShell source. A Windows file
+            -- name cannot contain the delimiter |.
+            local script = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false); "
+                .. "Get-ChildItem -LiteralPath $env:VFOX_ELIXIR_DIR -Force -Directory "
+                .. "| ForEach-Object { $_.Name + '|' + ($_.Target -join '') }"
+            command = "set "
+                .. platform.shell_quote("VFOX_ELIXIR_DIR=" .. dir)
+                .. [[ && "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command ]]
+                .. platform.shell_quote(script)
+                .. " 2>nul"
+        else
+            command = "dir /b /ad " .. platform.shell_quote(dir) .. " 2>nul"
+        end
     else
         command = "ls -1 " .. platform.shell_quote(dir) .. " 2>/dev/null"
     end
-    local result = {}
-    for _, name in ipairs(platform.lines(command)) do
-        if name ~= "." and name ~= ".." then
-            table.insert(result, platform.join(dir, name))
+    local result, targets = {}, {}
+    for _, line in ipairs(platform.lines(command)) do
+        local name, target = line, nil
+        if platform.is_windows() and with_targets then
+            name, target = line:match("^([^|]+)|(.*)$")
+        end
+        if name and name ~= "." and name ~= ".." then
+            local path = platform.join(dir, name)
+            table.insert(result, path)
+            if target and target ~= "" then
+                targets[path] = target
+            end
         end
     end
-    return result
+    return result, targets
 end
 
 --- Returns true when the path can be opened for reading. A directory counts

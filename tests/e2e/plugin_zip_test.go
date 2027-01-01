@@ -33,6 +33,7 @@ func TestBuildPluginZipPacksOnlyThePlugin(t *testing.T) {
 		"hooks/README.md":        "not a hook\n",
 		"hooks/nested/extra.lua": "hooks are read one level deep, so this is not packed\n",
 		"lib/elixir_utils.lua":   "return {}\n",
+		"lib/uninstall.ps1":      "param([string]$Sdk)\n",
 		"Injection.lua":          "-- not part of the plugin\n",
 		"tests/pre_use_test.lua": "-- not part of the plugin\n",
 		"assets/hello.ex":        "IO.puts(\"Hello world from Elixir\")\n",
@@ -56,7 +57,7 @@ func TestBuildPluginZipPacksOnlyThePlugin(t *testing.T) {
 	for _, file := range reader.File {
 		names = append(names, file.Name)
 	}
-	want := []string{"hooks/available.lua", "hooks/pre_install.lua", "lib/elixir_utils.lua", "metadata.lua"}
+	want := []string{"hooks/available.lua", "hooks/pre_install.lua", "lib/elixir_utils.lua", "lib/uninstall.ps1", "metadata.lua"}
 	if !slices.Equal(names, want) {
 		t.Fatalf("zip entries = %q, want %q", names, want)
 	}

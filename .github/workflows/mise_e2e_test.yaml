@@ -22,12 +22,14 @@ on:
       - 'metadata.lua'
       - 'hooks/**'
       - 'lib/**'
+      - 'assets/hello.ex'
   pull_request:
     paths:
       - '.github/workflows/mise_e2e_test.yaml'
       - 'metadata.lua'
       - 'hooks/**'
       - 'lib/**'
+      - 'assets/hello.ex'
   workflow_dispatch:
   schedule:
     # Runs at 12am UTC
@@ -42,57 +44,172 @@ jobs:
       fail-fast: false
       matrix:
         # ref: https://github.com/actions/runner-images
-        os: [ubuntu-24.04, macos-latest]
+        os: [ubuntu-24.04, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      MAKEFLAGS: -j4
+      # Both OTP releases have prebuilt packages for all three runners.
+      MISE_ERLANG_COMPILE: 'false'
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
         with:
+          version: '2026.12.22'
+          mise_dir: ${{ runner.temp }}/mise
           install: false
           cache: false
+          add_shims_to_path: false
 
-      - name: Link local Elixir plugin for PR validation
-        run: mise plugins link vfox-elixir-ci "$GITHUB_WORKSPACE"
-
-      - name: Install Erlang/OTP & Elixir via mise (Linux)
-        if: runner.os == 'Linux'
+      - name: Install and run Elixir through the checked-out plugin
         run: |
-          sudo apt-get update -y
-          sudo apt-get -y install build-essential autoconf m4 libncurses-dev libssl-dev libssh-dev unixodbc-dev xsltproc fop libxml2-utils openjdk-11-jdk
-          export MAKEFLAGS=-j4
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          mise plugins link vfox-elixir-ci $env:GITHUB_WORKSPACE
+          mise use -g erlang@28.3.3
 
-          mise install vfox:version-fox/vfox-erlang@26.2.3
-          mise use -g vfox:version-fox/vfox-erlang@26.2.3
+          # Do not refresh PATH between selecting OTP and installing Elixir (#53).
+          $version = if ($IsWindows) { '1.19.5-elixir-otp-28' } else { '1.19.5' }
+          $elixir = if ($IsWindows) { 'elixir.bat' } else { 'elixir' }
+          mise install "vfox-elixir-ci@$version"
+          if (-not $IsWindows) {
+              mise which erl
+              mise which erlc
+              mise exec "vfox-elixir-ci@$version" -- elixirc -v
+          }
+          $banner = mise exec "vfox-elixir-ci@$version" -- $elixir --version
+          $banner
+          if ("$banner" -notmatch '\bElixir 1\.19\.5\b') { throw 'Unexpected Elixir version' }
+          $hello = mise exec "vfox-elixir-ci@$version" -- $elixir assets/hello.ex
+          $hello
+          if ($hello -notcontains 'Hello world from Elixir') { throw 'Unexpected hello.ex output' }
 
-          # Run the documented install without refreshing PATH first (#53).
-          mise install vfox-elixir-ci@1.16.2
-          mise use -g vfox-elixir-ci@1.16.2
-          eval "$(mise env)"
-          which erl
-          which erlc
-          elixirc -v
-          cd assets
-          elixir hello.ex
-
-
-      - name: Install Erlang/OTP & Elixir via mise (macOS)
-        if: runner.os == 'macOS'
+      - name: Match exenv projects against the checkout's installed versions offline
+        env:
+          MISE_IDIOMATIC_VERSION_FILE_ENABLE_TOOLS: vfox-elixir-ci
+          MISE_OFFLINE: '1'
         run: |
-          brew install autoconf libxslt fop wxwidgets openssl
-          export MAKEFLAGS=-j4
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $project = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'exenv-project')
+          $file = Join-Path $project '.exenv-version'
+          Set-Content -LiteralPath $file -Value '1.19.5'
+          $expected = if ($IsWindows) { '1.19.5-elixir-otp-28' } else { '1.19.5' }
+          $actual = mise -C $project current vfox-elixir-ci
+          if ($actual -ne $expected) { throw "Expected $expected, got $actual" }
+          Set-Content -LiteralPath $file -Value '1.18.4'
+          if (mise -C $project current vfox-elixir-ci) { throw 'Selected an uninstalled release' }
 
-          mise install vfox:version-fox/vfox-erlang@26.2.3
-          mise use -g vfox:version-fox/vfox-erlang@26.2.3
+      - name: Remove a mise link without touching the external Windows installation
+        if: runner.os == 'Windows'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $external = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'external-elixir')
+          $marker = Join-Path $external.FullName 'keep.txt'
+          Set-Content -LiteralPath $marker -Value 'external'
+          mise link vfox-elixir-ci@mine $external.FullName
+          $link = mise where vfox-elixir-ci@mine
+          if (!(Get-Item -LiteralPath $link).LinkType) { throw "Expected a link at $link" }
+          mise uninstall vfox-elixir-ci@mine
+          if ((Test-Path -LiteralPath $link) -or (Get-Content -LiteralPath $marker) -ne 'external') {
+              throw 'Expected only the mise link to be removed'
+          }
 
-          # Run the documented install without refreshing PATH first (#53).
-          mise install vfox-elixir-ci@1.16.2
-          mise use -g vfox-elixir-ci@1.16.2
-          eval "$(mise env)"
-          which erl
-          which erlc
-          elixirc -v
-          cd assets
-          elixir hello.ex
+      - name: Require confirmation and clean up the Windows installer through mise
+        if: runner.os == 'Windows'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '1.19.5-elixir-otp-28'
+          $tool = "vfox-elixir-ci@$version"
+          # mise where preserves the action's mixed separators. Its install
+          # and uninstall hooks both receive an absolute Windows path.
+          $where = mise where $tool
+          $sdk = [IO.Path]::GetFullPath($where)
+          $machine = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry32')
+          $app = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Elixir'
+          $install = 'Software\Elixir\Elixir'
+          $env:VFOX_ASK_SKIP_WINDOWS_CLEANUP = "elixir@$version"
+          $PSNativeCommandUseErrorActionPreference = $false
+          $out = mise uninstall $tool 2>&1
+          if ($LASTEXITCODE -eq 0 -or "$out" -notmatch 'Cannot skip Windows installer cleanup in CI') {
+              throw "Expected a rejected skip request, got: $out"
+          }
+          $rootKey = $machine.OpenSubKey($install)
+          $appKey = $machine.OpenSubKey($app)
+          $root = $rootKey.GetValue('InstallRoot')
+          $command = $appKey.GetValue('UninstallString').Trim('"')
+          $rootKey.Close()
+          $appKey.Close()
+          Write-Host "mise where: $where; InstallRoot: $root; UninstallString: $command"
+          if ($root -ne $sdk -or $command -ne (Join-Path $sdk 'Uninstall.exe') -or !(Test-Path -LiteralPath $command)) {
+              throw 'Expected the installation and registrations to survive the rejected request'
+          }
+          $env:VFOX_ASK_SKIP_WINDOWS_CLEANUP = $null
+          $PSNativeCommandUseErrorActionPreference = $true
+          mise uninstall $tool
+          if ((Test-Path -LiteralPath $sdk) -or $machine.OpenSubKey($app) -or $machine.OpenSubKey($install)) {
+              throw 'mise left the Elixir SDK or its registrations behind'
+          }
+
+      - name: Install vfox 1.1.1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $build, $sha256 = switch ("$env:RUNNER_OS-$env:RUNNER_ARCH") {
+              'Linux-X64'   { 'linux_x86_64',   'd8a103937b0f883d1ea629da7554e5761b2f55445bb4eccdfebb31f1c1cde159' }
+              'macOS-ARM64' { 'macos_aarch64',  '69eb342c4cddddfd57c24f70e36da72eb42746e8419ba155e2499019198d35a9' }
+              'macOS-X64'   { 'macos_x86_64',   '4fd1fd30440296d77f65a590a001345e79ba83b4160c5bff01b73366d3295301' }
+              'Windows-X64' { 'windows_x86_64', '1066032b873911e01b43cb7c2b67b1941f146662267cb7d1442ce6dac34e9b77' }
+              default { throw "Unsupported runner: $_" }
+          }
+          $name = "vfox_1.1.1_$build"
+          $ext = if ($IsWindows) { 'zip' } else { 'tar.gz' }
+          $archive = Join-Path $env:RUNNER_TEMP "$name.$ext"
+          Invoke-WebRequest -Uri "https://github.com/version-fox/vfox/releases/download/v1.1.1/$name.$ext" -OutFile $archive
+          if ((Get-FileHash -Algorithm SHA256 -LiteralPath $archive).Hash -ne $sha256) {
+              throw "Checksum mismatch for $archive"
+          }
+          if ($IsWindows) {
+              Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP
+          } else {
+              tar -xzf $archive -C $env:RUNNER_TEMP "$name/vfox"
+          }
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $env:RUNNER_TEMP $name)
+
+      - name: Detect the native mise installation with the checked-out plugin
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          mise use -g erlang@27.3.4.5
+          mise install elixir@1.18.4
+          $expected = [IO.Path]::GetFullPath((mise where elixir@1.18.4))
+          $aliases = Get-ChildItem -LiteralPath (Split-Path -Parent $expected) -Directory -Attributes ReparsePoint
+          if ($aliases.Name -notcontains '1' -or $aliases.Name -notcontains '1.18') {
+              throw 'mise did not create the aliases needed for the detection test'
+          }
+
+          $env:VFOX_HOME = Join-Path $env:RUNNER_TEMP 'vfox-home'
+          New-Item -ItemType Directory -Path $env:VFOX_HOME | Out-Null
+          $plugin = Join-Path $env:RUNNER_TEMP 'elixir.zip'
+          Compress-Archive -Path metadata.lua,hooks,lib -DestinationPath $plugin
+          vfox add --source $plugin elixir
+          vfox link --detect elixir -y
+          vfox list elixir
+
+          # Check both the exact set of versions and the directory vfox linked.
+          $root = Join-Path $env:VFOX_HOME 'cache/elixir'
+          $versions = @(Get-ChildItem -LiteralPath $root -Directory -Filter 'v-*')
+          if ($versions.Count -ne 1 -or $versions[0].Name -ne 'v-1.18.4') {
+              throw "Expected only elixir@1.18.4, found: $($versions.Name -join ', ')"
+          }
+          $receipt = Get-Content -Raw -LiteralPath (Join-Path $versions[0].FullName '.vfox-receipt.json') | ConvertFrom-Json
+          if ($receipt.origin -ne 'linked' -or $receipt.target -ne $expected) {
+              throw "Expected a link to $expected, got $($receipt.origin) $($receipt.target)"
+          }

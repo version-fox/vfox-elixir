@@ -69,9 +69,35 @@ What to know:
 - The installer does not change `PATH`. The plugin adds `<path>\bin` through vfox's environment.
 - Hex prebuilt packages are not available. `VFOX_ELIXIR_MIRROR=hex` and `vfox search elixir hex` are refused, see [mirror.md](mirror.md).
 
-Spaces in the Windows paths are fine. Keep control characters and `" % !` out of the plugin directory (`VFOX_HOME`) and the SDK path. The installer requires an unquoted `/D=` argument, so the SDK path must also avoid `^ & | < > ( )`. If you see the `cmd.exe metacharacter` error, check `VFOX_HOME` and `storage.sdkPath` before retrying.
+Windows paths can include spaces and parentheses, as in `C:\tools (x86)`. Keep control characters and `" % !` out of the plugin directory (`VFOX_HOME`) and the SDK path. The installer requires an unquoted `/D=` argument, so the SDK path must also avoid `^ & | < >`. If you see the `cmd.exe metacharacter` error, check `VFOX_HOME` and `storage.sdkPath` before retrying.
 
 This page was not tested on Windows. The Windows install path is covered by the E2E tests, see [e2e.md](e2e.md).
+
+### Uninstalling on Windows
+
+The official installer shares two registry keys across Elixir versions. When both point to the version you remove through this plugin with vfox or mise, the plugin runs that copy's `Uninstall.exe` silently and waits for it to finish. If the entries point to different installations, the plugin removes only the entries that match this copy. It never runs a command from the registry.
+
+For a version added with `vfox link` or `mise link`, uninstall removes only the link. The plugin does not run the external installation's uninstaller or change its registry entries.
+
+For a managed installation, a missing `Uninstall.exe` means there is no installer to run. If the file is unreadable, or the SDK, its parent or the uninstaller is a symbolic link or junction, normal removal stops before changing the registry or deleting the SDK.
+
+The plugin runs the local cleanup script with `RemoteSigned` for that Windows PowerShell process only. It does not change your saved execution policy. Group Policy still applies.
+
+If cleanup fails, check the error and retry with the permissions used to install. Hex packages do not use the Windows installer.
+
+#### Skip cleanup for one installation
+
+If Windows still blocks cleanup, you can ask to remove the SDK directory **including its uninstaller** without running the cleanup script. Windows may keep registry entries that point to the deleted files. Do not delete shared registry keys by hand.
+
+First check that your plugin supports this prompt. Older versions can ignore the variable and uninstall normally. Use the exact `name@version` in both places, including the OTP suffix. With `vfox add --alias ex` and `vfox install --as workcopy`, use `ex@workcopy`. Under mise the variable uses `elixir@<version>` even if the tool has a different name.
+
+Run one target at a time in a child process so the request expires with the command:
+
+```bat
+cmd.exe /d /c "set VFOX_ASK_SKIP_WINDOWS_CLEANUP=elixir@1.16.2-elixir-otp-26&&vfox uninstall elixir@1.16.2-elixir-otp-26"
+```
+
+Check the target and directory shown in the console. Press uppercase `S` within 20 seconds to skip cleanup, or `N` to cancel. A timeout, a mismatched name, CI or no console cancels the uninstall. Piping `S` cannot confirm it. If vfox cannot remove the directory, it still reports the error. A retry needs fresh confirmation.
 
 ## Erlang/OTP
 

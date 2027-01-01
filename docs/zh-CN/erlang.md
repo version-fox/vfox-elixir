@@ -61,7 +61,7 @@ Elixir 名字中的 OTP 编号（`-otp-26`、`-elixir-otp-26`）必须与你运�
 
 1. 如果 `PATH` 上已有 `erlc`，插件会使用你选定的版本。请自行确认兼容性。
 2. 否则，插件会在 Elixir 所在的 vfox SDK 安装根目录中查找兼容版本，Elixir 使用别名时也一样。已配置 `storage.sdkPath` 时查找 `<storage.sdkPath>/erlang`，否则查找 `<VFOX_HOME>/cache/erlang`。
-3. 如果 vfox 中没有已知兼容的版本，插件会查找 mise 数据目录下的 `installs/erlang` 和 `installs/vfox-version-fox-vfox-erlang`。数据目录由 `$MISE_DATA_DIR` 指定，默认为 `~/.local/share/mise`。
+3. 如果 vfox 中没有已知兼容的版本，插件会在 [mise 的安装目录](link.md#查找的位置)中查找 `erlang` 和 `vfox-version-fox-vfox-erlang`。
 
 每一步都选择兼容的最高版本。例如，Elixir 1.16.2 会从 OTP 26.2、26.2.5.21 和 29.0.6 中选择 26.2.5.21。同一版本优先使用 `release/bin`，其次是 `bin` 和 `lib/erlang/bin`。OTP 的 `bootstrap` 没有 `make` 模块，插件不会使用它。
 

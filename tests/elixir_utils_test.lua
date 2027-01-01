@@ -65,7 +65,7 @@ check(
         "C:\\Users\\John Doe\\plugin\\1.16.2.exe",
         "C:\\Users\\John Doe\\cache\\elixir"
     ),
-    '"C:\\Users\\John Doe\\plugin\\1.16.2.exe" /S /D=C:\\Users\\John Doe\\cache\\elixir',
+    '@"C:\\Users\\John Doe\\plugin\\1.16.2.exe" /S /D=C:\\Users\\John Doe\\cache\\elixir',
     "installer command"
 )
 
@@ -164,6 +164,22 @@ check(
     "/home/u/.local/share/mise/installs/erlang/26.2.3/bin",
     "in mise"
 )
+
+-- Both mise backends use the same installs directory as link --detect.
+local getenv = os.getenv
+local env = { HOME = "/home/u", XDG_DATA_HOME = "~/data" }
+os.getenv = function(name)
+    return env[name]
+end
+local xdg = "/home/u/data/mise/installs/erlang"
+commands[find_in(xdg)] = { xdg .. "/26.2.3/bin/erlc" }
+check(elixir_utils.find_erlang_bin(nil), xdg .. "/26.2.3/bin", "mise compiler under XDG_DATA_HOME")
+env.MISE_DATA_DIR = "~/other"
+env.MISE_INSTALLS_DIR = "~/tools"
+local tools = "/home/u/tools/vfox-version-fox-vfox-erlang"
+commands[find_in(tools)] = { tools .. "/26.2.3/release/bin/erlc" }
+check(elixir_utils.find_erlang_bin(nil), tools .. "/26.2.3/release/bin", "MISE_INSTALLS_DIR wins for the vfox backend")
+os.getenv = getenv
 
 commands[mise_find] = {}
 local custom_root = "/var/cache/sdks"

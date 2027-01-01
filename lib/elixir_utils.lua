@@ -313,10 +313,12 @@ end
 --- as NSIS requires.
 function elixir_utils.windows_install_command(installer, dir)
     -- cmd.exe can expand variables even inside quotes, including in the PowerShell hash command.
-    if installer:find('[%c"%%!]') or dir:find('[%c"%%!^&|<>()]') then
+    if installer:find('[%c"%%!]') or dir:find('[%c"%%!^&|<>]') then
         error("The Windows install path contains a cmd.exe metacharacter. Choose a different plugin or SDK path.")
     end
-    return '"' .. installer .. '" /S /D=' .. dir
+    -- A leading @ keeps cmd /c from stripping the executable's quotes when
+    -- its path contains parentheses. Only the unquoted /D= needs carets.
+    return '@"' .. installer .. '" /S /D=' .. dir:gsub("[()]", "^%0")
 end
 
 --- Match exactly one entry in GitHub's companion .sha256sum file. Releases
@@ -421,14 +423,11 @@ function elixir_utils.find_erlang_bin(root, elixir)
         table.insert(groups, { platform.join(root, "erlang") })
     end
 
-    local mise = platform.env("MISE_DATA_DIR")
-    if mise == nil and platform.env("HOME") then
-        mise = platform.child(platform.env("HOME"), ".local", "share", "mise")
-    end
+    local mise = platform.mise_installs_dir()
     if mise then
         table.insert(groups, {
-            platform.child(mise, "installs", "erlang"),
-            platform.child(mise, "installs", "vfox-version-fox-vfox-erlang"),
+            platform.join(mise, "erlang"),
+            platform.join(mise, "vfox-version-fox-vfox-erlang"),
         })
     end
     return otp.select(groups, elixir)

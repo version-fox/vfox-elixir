@@ -4,6 +4,21 @@
 
 What changed in each release, as a user notices it.
 
+## Unreleased
+
+### Fixed
+
+- The Windows installer accepts parentheses in plugin and SDK paths such as `C:\tools (x86)` again (#77).
+- On Windows, vfox and mise clean up only the removed Elixir installation's registry entries. An unreadable uninstaller stops normal removal. Uninstalling a linked version removes only the link (#72).
+- On Windows, `vfox link --detect elixir` now skips mise aliases such as `1` and `1.18` but keeps links to external installations (#73).
+- Detection and compiler lookup follow mise's custom installation directory, including `XDG_DATA_HOME` and paths starting with `~`.
+
+### Added
+
+- `VFOX_ASK_SKIP_WINDOWS_CLEANUP` requests [console confirmation](platforms.md#skip-cleanup-for-one-installation) to remove one Elixir installation without cleaning up its Windows records.
+- Projects with an [`.exenv-version` file](versions.md#exenv-projects) can select an installed Elixir release, including a build with an OTP suffix. Under mise, this lookup works offline (#74).
+- CI tests this checkout with mise 2026.12.22 on Linux, macOS and Windows and checks that vfox links only the real mise version directory (#75).
+
 ## 1.0.9 - 2026-12-30
 
 ### Security

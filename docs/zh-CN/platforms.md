@@ -69,9 +69,35 @@ vfox use -g elixir@1.16.2-elixir-otp-26
 - 安装器不会修改 `PATH`。插件通过 vfox 的环境变量加入 `<路径>\bin`。
 - 没有 Hex 预编译包。`VFOX_ELIXIR_MIRROR=hex` 和 `vfox search elixir hex` 都会被拒绝，见 [mirror.md](mirror.md)。
 
-Windows 路径可以包含空格。插件目录（位于 `VFOX_HOME` 下）和 SDK 路径都不能包含控制字符或 `" % !`。安装器要求 `/D=` 后的路径不加引号，因此 SDK 路径还要避开 `^ & | < > ( )`。如果看到 `cmd.exe metacharacter` 错误，请检查 `VFOX_HOME` 和 `storage.sdkPath` 后重试。
+Windows 路径可以包含空格和圆括号，例如 `C:\tools (x86)`。插件目录（位于 `VFOX_HOME` 下）和 SDK 路径都不能包含控制字符或 `" % !`。安装器要求 `/D=` 后的路径不加引号，因此 SDK 路径还要避开 `^ & | < >`。如果看到 `cmd.exe metacharacter` 错误，请检查 `VFOX_HOME` 和 `storage.sdkPath` 后重试。
 
 本页没有在 Windows 上实际测试。Windows 的安装流程由 E2E 测试覆盖，见 [e2e.md](e2e.md)。
+
+### 在 Windows 上卸载
+
+官方安装器为所有 Elixir 版本共用两个注册表项。在 vfox 或 mise 中通过此插件卸载时，如果两项都指向待卸载的版本，插件会静默运行该安装目录下的 `Uninstall.exe` 并等待结束。如果两项指向不同的安装，插件只移除属于当前版本的项。插件不会执行注册表中的命令。
+
+通过 `vfox link` 或 `mise link` 添加的版本，卸载时只移除链接。插件不会运行外部安装的卸载器，也不会修改它的注册表项。
+
+对于由插件安装的版本，如果 `Uninstall.exe` 不存在，插件无需运行卸载器。如果文件无法读取，或者 SDK 目录、其父目录或卸载器是符号链接或目录联接，正常卸载会停止，不会更改注册表或删除 SDK。
+
+插件仅在运行本地清理脚本的 Windows PowerShell 进程中使用 `RemoteSigned`，不会更改已保存的执行策略。组策略仍然生效。
+
+如果清理失败，请查看报错，并用安装时的权限重试。Hex 包不使用 Windows 安装器。
+
+#### 只为一份安装跳过清理
+
+如果 Windows 仍然阻止清理，可以请求跳过清理脚本，直接删除 SDK 目录**及其中的卸载器**。Windows 可能留下指向已删除文件的注册表项。请勿手动删除共享注册表项。
+
+请先确认插件支持此提示。旧版可能忽略变量，直接按原流程卸载。下例两处都要填写完整的 `名称@版本`，包括 OTP 后缀。如果添加插件时用了 `--alias ex`，安装副本时用了 `--as workcopy`，两处都填 `ex@workcopy`。在 mise 下，即使工具另有别名，变量仍填 `elixir@<版本>`。
+
+一次只处理一个版本，在子进程中执行，让请求随命令结束而失效：
+
+```bat
+cmd.exe /d /c "set VFOX_ASK_SKIP_WINDOWS_CLEANUP=elixir@1.16.2-elixir-otp-26&&vfox uninstall elixir@1.16.2-elixir-otp-26"
+```
+
+核对控制台显示的目标和目录，在 20 秒内按大写 `S` 跳过清理，或按 `N` 取消。超时、名称不符、处于 CI 环境或没有控制台都会取消卸载。管道传入的 `S` 不能确认。若无法删除目录，vfox 仍会报错，重试时需重新确认。
 
 ## Erlang/OTP
 

@@ -24,23 +24,27 @@ vfox skips a candidate when a version with the same name is already installed, w
 
 ## What it looks for
 
+For mise, the plugin looks for `elixir` under the first configured installation directory: `MISE_INSTALLS_DIR`, `MISE_DATA_DIR/installs`, then `XDG_DATA_HOME/mise/installs`. Otherwise it uses the platform default below. A leading `~` expands to your home directory, or to `MISE_TILDE_HOME` if it is an absolute path.
+
 On Linux and macOS:
 
 - `$HOME/.asdf/installs/elixir`: each subdirectory, named after the directory (asdf).
-- `$MISE_DATA_DIR/installs/elixir`, or `$HOME/.local/share/mise/installs/elixir` when `MISE_DATA_DIR` is not set: each subdirectory, named after the directory (mise).
+- `$HOME/.local/share/mise/installs/elixir`: each subdirectory, named after the directory (mise default).
 - Homebrew keeps Elixir kegs in `/opt/homebrew/opt`, `/usr/local/opt`, `/home/linuxbrew/.linuxbrew/opt` or `$HOME/.linuxbrew/opt`. The plugin checks `libexec`, then `lib/elixir`, then the keg itself. For example, the current formula links `bin/elixir` to the launcher under `lib/elixir`.
 - `/usr/lib/elixir` and `/usr/local/lib/elixir`: each is an install root itself, such as the Elixir from a Linux package manager.
 - Each subdirectory of `/usr/local` and `/opt`.
 - The `elixir` command on `PATH`, after resolving symbolic links.
 
-For asdf and mise, the plugin skips links to another entry in the same directory, such as mise's `1`, `1.16` and `global` aliases. A `mise link` to an external installation still appears.
-
 On Windows:
 
 - `%USERPROFILE%\scoop\apps\elixir`: each subdirectory (Scoop). The name comes from `VERSION`.
-- `%LOCALAPPDATA%\mise\installs\elixir`: each subdirectory, named after the directory (mise).
+- `%LOCALAPPDATA%\mise\installs\elixir`: each subdirectory, named after the directory (mise default).
 - `%ProgramFiles%\Elixir`, `%ProgramFiles(x86)%\Elixir` and `%LOCALAPPDATA%\Programs\Elixir`: each is an install root itself. The name comes from `VERSION`.
 - Every line of `where elixir`.
+
+For asdf and mise, the plugin skips links to another entry in the same directory. For example, after `mise install elixir@1.18.4`, it offers `1.18.4`, not the `1`, `1.18` or `global` aliases. It checks only the first link, so a `mise link` to an external installation still appears under its own name.
+
+On Windows the plugin uses Windows PowerShell to read symbolic links and junctions. If the expanded Scoop or mise directory contains a literal `%` or `!`, the plugin skips that directory rather than let `cmd.exe` expand the path. [Link the installation by hand](#linking-by-hand) instead.
 
 A directory is an install root when it contains an executable `bin/elixir` (Windows: `bin\elixir.bat`), and either a `VERSION` file or `lib/elixir/ebin/elixir.app`.
 

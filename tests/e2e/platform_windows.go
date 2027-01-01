@@ -17,8 +17,11 @@
 package e2e
 
 import (
+	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -59,10 +62,11 @@ func officialVersion(elixir, otp string) string {
 // and %ProgramFiles%; the last one is only read, never written.
 func isolatedEnv(userHome string) map[string]string {
 	return map[string]string{
-		"USERPROFILE":  userHome,
-		"HOME":         userHome,
-		"LOCALAPPDATA": filepath.Join(userHome, "AppData", "Local"),
-		"APPDATA":      filepath.Join(userHome, "AppData", "Roaming"),
+		"USERPROFILE":   userHome,
+		"HOME":          userHome,
+		"LOCALAPPDATA":  filepath.Join(userHome, "AppData", "Local"),
+		"APPDATA":       filepath.Join(userHome, "AppData", "Roaming"),
+		"MISE_DATA_DIR": filepath.Join(userHome, "AppData", "Local", "mise"),
 	}
 }
 
@@ -157,11 +161,8 @@ func (s *suite) checkHexSearch(t *testing.T) {
 	}
 }
 
-// installSpacedHome installs an official Elixir build into a vfox home whose path
-// has a space, as the home of a Windows account with a space in its name would
-// be, and checks the files that the installer writes. It needs no Erlang/OTP: the
-// step checks the command line that the installer runs with, whose paths must be
-// quoted for a space to survive.
+// installSpacedHome checks the installer and uninstaller with spaces and
+// parentheses in both paths. No Erlang/OTP is needed for the registry checks.
 func (s *suite) installSpacedHome(t *testing.T) {
 	t.Helper()
 
@@ -170,21 +171,125 @@ func (s *suite) installSpacedHome(t *testing.T) {
 	if !ok {
 		t.Fatalf("%q is not a Windows version name", version)
 	}
-	home := tempDir(t, "vfox home-")
-	if !strings.Contains(home, " ") {
-		t.Fatalf("the temporary home %q has no space", home)
+	home := tempDir(t, "tools (x86)-")
+	if !strings.Contains(home, " (x86)") {
+		t.Fatalf("missing space and parentheses in temporary home %q", home)
 	}
-	// The home reaches vfox through the environment of each command, so the
-	// shared home of the suite is left alone.
-	extra := map[string]string{"VFOX_HOME": home}
+	// Reproduce the Windows client policy in the child processes only.
+	extra := map[string]string{"VFOX_HOME": home, "PSExecutionPolicyPreference": "Restricted"}
 	s.downloadVfox(t, extra, "add", "--source", s.pluginZip, "elixir")
+	other := "1.19.5-elixir-otp-28"
+	if version == other {
+		other = "1.16.2-elixir-otp-26"
+	}
+	otherSDK := filepath.Join(home, "cache", "elixir", "v-"+other, "elixir-"+other)
+	s.downloadVfox(t, extra, "install", "-y", "elixir@"+other)
+	checkRegistration(t, otherSDK, otherSDK)
+
 	result := s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
 	checkInstaller(t, result.output(), installer)
 	sdk := filepath.Join(home, "cache", "elixir", "v-"+version, "elixir-"+version)
+	checkRegistration(t, sdk, sdk)
+
+	// The older install no longer owns the shared keys. Deny reads but allow
+	// deletion: a failed open must not silently authorize removing its files.
+	t.Run("unreadable uninstaller", func(t *testing.T) {
+		path, err := syscall.UTF16PtrFromString(filepath.Join(otherSDK, "Uninstall.exe"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		lock, err := syscall.CreateFile(path, syscall.GENERIC_READ, syscall.FILE_SHARE_DELETE, nil, syscall.OPEN_EXISTING, 0, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer syscall.CloseHandle(lock)
+		result := s.runVfox(t, "", extra, "uninstall", "elixir@"+other)
+		if result.err == nil || !strings.Contains(result.output(), "Could not clean up") || !pathExists(filepath.Join(otherSDK, "bin", "elixir.bat")) {
+			t.Fatalf("expected cleanup to stop before removing the SDK: %v\n%s", result.err, result.output())
+		}
+		checkRegistration(t, sdk, sdk)
+	})
+
+	// Give each attempt its own console. Hold the uninstaller itself open:
+	// vfox 1.1.0 removes individual files before removing the directory.
+	ask := func(key, lockPath string) {
+		t.Helper()
+		if lockPath != "" {
+			lock, err := os.Open(lockPath)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer lock.Close()
+		}
+		cmd := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestConsoleUninstall$", "--",
+			s.vfox, "elixir@"+version, key, lockPath)
+		cmd.Dir, cmd.Env = s.work, vfoxEnv(os.Environ(), s.environment(extra))
+		cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: 0x10, HideWindow: true} // CREATE_NEW_CONSOLE
+		out, err := cmd.CombinedOutput()
+		t.Logf("console %s: %s", key, out)
+		want := "was not confirmed"
+		if key == "S" {
+			want = "Skipping Windows installer cleanup for elixir@" + version
+		}
+		if err != nil || !strings.Contains(string(out), want) {
+			t.Fatalf("unexpected uninstall result for %q with lock %q: %v", key, lockPath, err)
+		}
+		checkRegistration(t, sdk, sdk)
+	}
+	ask("pipe", "")
+	ask("N", "")
+	ask("s", "") // Invalid key: let choice time out.
+	ask("S", filepath.Join(sdk, "Uninstall.exe"))
+	ask("S", "")
+	if pathExists(filepath.Dir(sdk)) || !pathExists(filepath.Join(otherSDK, "bin", "elixir.bat")) {
+		t.Fatal("confirmed skip must remove only the requested installation")
+	}
+	// Reinstall so the ordinary uninstall below cleans the records left behind.
+	s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
+	s.mustVfox(t, "", extra, "uninstall", "elixir@"+other)
+	checkRegistration(t, sdk, sdk)
 	for _, file := range []string{"VERSION", filepath.Join("bin", "elixir.bat")} {
 		if !pathExists(filepath.Join(sdk, file)) {
 			t.Fatalf("the installer wrote no %s under %s\n--- output ---\n%s",
 				file, sdk, result.output())
+		}
+	}
+	s.mustVfox(t, "", extra, "uninstall", "elixir@"+version)
+	checkRegistration(t, "", "")
+
+	// Split the two keys between real installations. Running NSIS for either
+	// would remove both keys, even the one that belongs to the other version.
+	s.downloadVfox(t, extra, "install", "-y", "elixir@"+other)
+	s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
+	checkRegistration(t, sdk, sdk)
+	cmd := exec.CommandContext(t.Context(), "reg.exe", "add", installKey, "/v", "InstallRoot",
+		"/t", "REG_SZ", "/d", otherSDK, "/f", "/reg:32")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("split the test registrations: %v\n%s", err, out)
+	}
+	checkRegistration(t, sdk, otherSDK)
+	s.mustVfox(t, "", extra, "uninstall", "elixir@"+version)
+	checkRegistration(t, "", otherSDK)
+	s.mustVfox(t, "", extra, "uninstall", "elixir@"+other)
+	checkRegistration(t, "", "")
+}
+
+const installKey = `HKLM\Software\Elixir\Elixir`
+
+// An empty path means the corresponding entry should not exist.
+func checkRegistration(t *testing.T, uninstall, root string) {
+	t.Helper()
+	for _, entry := range []struct{ key, value, sdk string }{
+		{`HKLM\Software\Microsoft\Windows\CurrentVersion\Uninstall\Elixir`, "UninstallString", uninstall},
+		{installKey, "InstallRoot", root},
+	} {
+		out, err := exec.CommandContext(t.Context(), "reg.exe", "query", entry.key, "/v", entry.value, "/reg:32").CombinedOutput()
+		if entry.sdk == "" {
+			if err == nil {
+				t.Errorf("%s still registered after uninstall:\n%s", entry.key, out)
+			}
+		} else if err != nil || !strings.Contains(strings.ToLower(string(out)), strings.ToLower(entry.sdk)) {
+			t.Fatalf("%s does not point to %s: %v\n%s", entry.key, entry.sdk, err, out)
 		}
 	}
 }

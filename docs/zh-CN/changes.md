@@ -4,6 +4,21 @@
 
 每个版本的变化，按用户能察觉到的方式记录。
 
+## 未发布
+
+### 修复
+
+- Windows 安装器重新支持含圆括号的插件目录和 SDK 路径，例如 `C:\tools (x86)`（#77）。
+- 在 Windows 上，vfox 和 mise 只清理待卸载 Elixir 版本的注册表项。正常卸载时，如果无法读取卸载器，卸载会停止。卸载链接的版本只移除链接（#72）。
+- 在 Windows 上，`vfox link --detect elixir` 会跳过 `1` 和 `1.18` 等 mise 别名，保留指向外部安装的链接（#73）。
+- 检测 Elixir 和查找编译器时都会使用 mise 自定义安装目录，支持 `XDG_DATA_HOME` 和以 `~` 开头的路径。
+
+### 新增
+
+- 可以用 `VFOX_ASK_SKIP_WINDOWS_CLEANUP` 请求[在控制台确认](platforms.md#只为一份安装跳过清理)，删除指定的 Elixir 安装并跳过 Windows 记录清理。
+- 项目可以通过 [`.exenv-version` 文件](versions.md#exenv-项目)选择已安装的 Elixir，包括带 OTP 后缀的构建。在 mise 下可离线匹配（#74）。
+- Linux、macOS 和 Windows 的 CI 用 mise 2026.12.22 测试本次检出的插件，并检查 vfox 是否只链接 mise 的实际版本目录（#75）。
+
 ## 1.0.9 - 2026-12-30
 
 ### 安全修复

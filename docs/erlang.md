@@ -61,7 +61,7 @@ A source build needs an `erlc`. The plugin prints its path before running `make`
 
 1. If `erlc` is on `PATH`, the plugin respects your selection. Check the compatibility of this version yourself.
 2. Otherwise the plugin looks for a compatible version alongside Elixir, even when Elixir has an alias. It searches `<storage.sdkPath>/erlang` if configured, otherwise `<VFOX_HOME>/cache/erlang`.
-3. If vfox has no known compatible version, the plugin checks mise's `installs/erlang` and `installs/vfox-version-fox-vfox-erlang` under `$MISE_DATA_DIR` (default `~/.local/share/mise`).
+3. If vfox has no known compatible version, the plugin checks `erlang` and `vfox-version-fox-vfox-erlang` in [mise's installation directory](link.md#what-it-looks-for).
 
 Within each search step the highest compatible version wins. For example, Elixir 1.16.2 uses OTP 26.2.5.21 over 26.2 or 29.0.6. For the same version the plugin prefers `release/bin`, then `bin`, then `lib/erlang/bin`. OTP's `bootstrap` has no `make` module and is never used.
 
