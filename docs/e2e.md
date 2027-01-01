@@ -16,6 +16,7 @@ The separate `.github/workflows/mise_e2e_test.yaml` workflow pins [mise](https:/
 
 1. **Install through the plugin.** mise links the checkout as `vfox-elixir-ci` and selects Erlang/OTP `28.3.3` with its built-in backend. Without refreshing `PATH`, it installs Elixir `1.19.5` through the linked plugin (`1.19.5-elixir-otp-28` on Windows). `mise exec` checks `elixir --version` and runs `assets/hello.ex`.
    Offline, `.exenv-version` must select the installed `1.19.5` build and ignore `1.18.4`. On Windows, a skip request in CI must leave the SDK and registry entries intact. Normal `mise uninstall` must remove both.
+   The Windows job also removes a version added with `mise link` and checks that the link disappears while the external file stays intact.
 2. **Detect a native mise install.** `mise use -g erlang@27.3.4.5` and `mise install elixir@1.18.4` use mise's built-in backends. The workflow checks that the `1` and `1.18` aliases exist, then adds a zip of the same checkout to vfox `1.1.1` in a fresh `VFOX_HOME`. After `vfox link --detect elixir -y`, only `1.18.4` may be linked, and its target must be the directory printed by `mise where elixir@1.18.4`.
 
 ## Run it locally

@@ -106,6 +106,22 @@ jobs:
           Set-Content -LiteralPath $file -Value '1.18.4'
           if (mise -C $project current vfox-elixir-ci) { throw 'Selected an uninstalled release' }
 
+      - name: Remove a mise link without touching the external Windows installation
+        if: runner.os == 'Windows'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $external = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'external-elixir')
+          $marker = Join-Path $external.FullName 'keep.txt'
+          Set-Content -LiteralPath $marker -Value 'external'
+          mise link vfox-elixir-ci@mine $external.FullName
+          $link = mise where vfox-elixir-ci@mine
+          if (!(Get-Item -LiteralPath $link).LinkType) { throw "Expected a link at $link" }
+          mise uninstall vfox-elixir-ci@mine
+          if ((Test-Path -LiteralPath $link) -or (Get-Content -LiteralPath $marker) -ne 'external') {
+              throw 'Expected only the mise link to be removed'
+          }
+
       - name: Require confirmation and clean up the Windows installer through mise
         if: runner.os == 'Windows'
         run: |

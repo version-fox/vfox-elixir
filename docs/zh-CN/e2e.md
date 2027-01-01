@@ -16,6 +16,7 @@
 
 1. **通过插件安装。** mise 把检出的代码链接为 `vfox-elixir-ci` 插件，用内置后端选择 Erlang/OTP `28.3.3`。不刷新 `PATH`，直接通过链接的插件安装 Elixir `1.19.5`（Windows 上为 `1.19.5-elixir-otp-28`），再用 `mise exec` 检查 `elixir --version` 的输出并运行 `assets/hello.ex`。
    离线时，`.exenv-version` 必须选中已安装的 `1.19.5` 构建，并忽略 `1.18.4`。在 Windows CI 中请求跳过清理后，SDK 和注册表项必须保留；正常执行 `mise uninstall` 后，两者都必须移除。
+   Windows 任务还会卸载通过 `mise link` 添加的版本，检查链接是否消失、外部文件是否完好。
 2. **检测 mise 原生安装的 Elixir。** 通过 `mise use -g erlang@27.3.4.5` 和 `mise install elixir@1.18.4` 使用 mise 内置后端安装。工作流先确认 `1` 和 `1.18` 别名存在，再把同一份检出代码打成 zip，在全新的 `VFOX_HOME` 中将插件添加到 vfox `1.1.1`。执行 `vfox link --detect elixir -y` 后，必须只链接 `1.18.4`，且目标必须是 `mise where elixir@1.18.4` 输出的目录。
 
 ## 本地运行

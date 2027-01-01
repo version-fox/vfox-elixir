@@ -9,7 +9,7 @@
 ### 修复
 
 - Windows 安装器重新支持含圆括号的插件目录和 SDK 路径，例如 `C:\tools (x86)`（#77）。
-- 在 Windows 上，vfox 和 mise 只清理待卸载 Elixir 版本的注册表项。正常卸载时，如果无法读取卸载器，卸载会停止（#72）。
+- 在 Windows 上，vfox 和 mise 只清理待卸载 Elixir 版本的注册表项。正常卸载时，如果无法读取卸载器，卸载会停止。卸载链接的版本只移除链接（#72）。
 - 在 Windows 上，`vfox link --detect elixir` 会跳过 `1` 和 `1.18` 等 mise 别名，保留指向外部安装的链接（#73）。
 - 检测 Elixir 和查找编译器时都会使用 mise 自定义安装目录，支持 `XDG_DATA_HOME` 和以 `~` 开头的路径。
 
