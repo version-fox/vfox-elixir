@@ -4,6 +4,12 @@
 
 What changed in each release, as a user notices it.
 
+## Unreleased
+
+### Added
+
+- On Windows, `vfox uninstall --skip-installer-cleanup` can [remove one exact Elixir installation](platforms.md#skip-cleanup-for-one-installation) without running its installer cleanup. On vfox builds with this option, the plugin ignores `VFOX_ASK_SKIP_WINDOWS_CLEANUP`. Older vfox and mise keep the console prompt.
+
 ## 1.0.10 - 2027-01-01
 
 ### Fixed

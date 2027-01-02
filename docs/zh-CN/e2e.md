@@ -67,7 +67,7 @@ docker run --rm -v "$PWD:/src:ro" -v vfox-elixir-e2e-cache:/cache -e E2E_VFOX_HO
 2. **add plugins** 先删除同一主目录中上次运行留下的 Elixir 插件及其安装，然后从工作区中 `metadata.lua`、`hooks/*.lua`、`lib/*.lua` 和 `lib/uninstall.ps1` 打成的 zip 添加 `elixir`。如果主目录中还没有 `erlang` 插件，则从 `E2E_ERLANG_SOURCE` 添加它。
 3. **installer in a spaced home**（仅 Windows）把两个 Elixir 版本装到路径含空格的主目录中。卸载第一份后，第二份的两个注册表项、`VERSION` 和 `bin\elixir.bat` 必须保留。卸载第二份后，两个注册表项都必须消失。随后让 `InstallRoot` 和 `UninstallString` 分别指向两个版本，再次测试每次卸载是否只删除自己的记录。测试子进程继承 `Restricted`，不会更改机器的 PowerShell 执行策略。
    如果文件锁允许删除 `Uninstall.exe` 但拒绝读取，卸载必须失败，两份安装都要保留。
-   [跳过清理的测试](platforms.md#只为一份安装跳过清理)先验证即使连接着控制台，管道传入的 `S` 也无法确认。接着用独立控制台分别按 `N` 取消，按小写 `s` 等待超时，再在文件被占用和释放后按大写 `S` 确认。核对两个注册表项和另一份安装后，测试会重新安装刚删除的版本，以便正常清理。
+   CI 会运行两次这一步。第一次用 [vfox #1362](https://github.com/version-fox/vfox/pull/1362) 的固定构建运行 `--skip-installer-cleanup`。完整套件用 vfox 1.1.0 测试[控制台确认](platforms.md#只为一份安装跳过清理)：管道传入的 `S` 无效，`N` 取消，小写 `s` 等待超时，文件被占用和释放后分别按大写 `S` 确认。两次测试都检查是否只删除了目标目录且保留了两个注册表项，随后重新安装刚删除的版本，以便正常清理。
 4. **erlang** 安装 `erlang@<E2E_ERLANG_VERSION>`。如果主目录中已经有它，并且 `erl` 报告的 OTP 主版本号正确，则跳过安装；否则重新安装。然后检查 `erl` 报告的是该主版本号。
 5. **elixir** 安装 Elixir，并用它运行 `hello.ex`：
    - Linux 和 macOS：`vfox install elixir@1.16.2`，然后运行 `vfox exec erlang@26.2.3 elixir@1.16.2 -- elixir hello.ex`。

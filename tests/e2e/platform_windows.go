@@ -236,13 +236,19 @@ func (s *suite) installSpacedHome(t *testing.T) {
 		}
 		checkRegistration(t, sdk, sdk)
 	}
-	ask("pipe", "")
-	ask("N", "")
-	ask("s", "") // Invalid key: let choice time out.
-	ask("S", filepath.Join(sdk, "Uninstall.exe"))
-	ask("S", "")
+	help := s.mustVfox(t, "", extra, "uninstall", "--help")
+	if strings.Contains(help.output(), "--skip-installer-cleanup") {
+		s.mustVfox(t, "", extra, "uninstall", "--skip-installer-cleanup", "elixir@"+version)
+		checkRegistration(t, sdk, sdk)
+	} else {
+		ask("pipe", "")
+		ask("N", "")
+		ask("s", "") // Invalid key: let choice time out.
+		ask("S", filepath.Join(sdk, "Uninstall.exe"))
+		ask("S", "")
+	}
 	if pathExists(filepath.Dir(sdk)) || !pathExists(filepath.Join(otherSDK, "bin", "elixir.bat")) {
-		t.Fatal("confirmed skip must remove only the requested installation")
+		t.Fatal("skipping cleanup must remove only the requested installation")
 	}
 	// Reinstall so the ordinary uninstall below cleans the records left behind.
 	s.downloadVfox(t, extra, "install", "-y", "elixir@"+version)
