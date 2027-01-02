@@ -12,7 +12,7 @@
 -- See the License for the specific language governing permissions and
 -- limitations under the License.
 
-local plugin = require("vfox.test").load({ os = "linux", arch = "amd64" })
+local host = require("vfox.test").load({ os = "linux", arch = "amd64" })
 -- vfox add --alias ex leaves main.name unchanged. Older releases allowed
 -- cmd metacharacters in the home directory.
 local sdk = [[C:\Users\A B!%TEMP%\版本\cache\ex\v-myex\elixir-myex]]
@@ -36,17 +36,20 @@ os.execute = function(command)
     return state.exit
 end
 
-plugin:PreUninstall(ctx)
-plugin:PreUninstall({
+host:PreUninstall(ctx)
+host:PreUninstall({
     main = { version = "1.18.4-otp-27", path = "/cache/elixir/v-1.18.4-otp-27/elixir-1.18.4-otp-27" },
 })
 assert(state.calls == 0, "Unix and hex.pm have no installer to clean up")
 RUNTIME.osType = "windows"
 env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = nil
-plugin:PreUninstall(ctx)
+host:PreUninstall(ctx)
 assert(state.calls == 1, "check ownership even for an unreadable uninstaller in a named copy")
 
--- Even if a project requests the right version, only the console can approve.
+-- Exercise both protocols directly. The vfox.test proxy drops the flag on
+-- older hosts and supplies false for a missing flag on newer ones.
+local plugin = PLUGIN
+assert(plugin.canSkipInstallerCleanup == true, "vfox requires an explicit opt-in")
 io.open = function(path)
     if path == sdk .. [[\Uninstall.exe]] then
         return nil, "Access is denied"
@@ -75,7 +78,16 @@ io.popen = function(command)
         end,
     }
 end
+ctx.skipInstallerCleanup = true
+plugin:PreUninstall(ctx)
 env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = target
+env.CI = "true"
+plugin:PreUninstall(ctx)
+assert(state.prompts == 0 and state.calls == 1, "the native flag bypasses both the prompt and PowerShell")
+
+-- On older hosts only the console can approve a request from the environment.
+env.CI = nil
+ctx.skipInstallerCleanup = nil
 plugin:PreUninstall(ctx)
 assert(state.prompts == 1 and state.calls == 1, "confirmed skip must not run PowerShell")
 
@@ -104,11 +116,23 @@ env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = nil
 state.exit = 1
 assert(not pcall(plugin.PreUninstall, plugin, ctx), "do not remove the SDK after cleanup failed")
 
+env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = target
+state.choice = 2
+for _, flag in ipairs({ false, "true", 1 }) do
+    ctx.skipInstallerCleanup = flag
+    local calls = state.calls
+    local ok = pcall(plugin.PreUninstall, plugin, ctx)
+    assert(not ok and state.calls == calls + 1, "only boolean true can override a cleanup failure")
+end
+
 -- mise uses the plugin's metadata name but stores the SDK under the tool alias.
+ctx.skipInstallerCleanup = nil
+env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = nil
 ctx.main.version = "1.19.5-elixir-otp-28"
 ctx.main.path = [[C:\mise\installs\elixir-checkout\1.19.5-elixir-otp-28]]
 state.exit = 0
+local calls = state.calls
 plugin:PreUninstall(ctx)
-assert(state.calls == 3, "check the uninstaller in the mise version directory")
+assert(state.calls == calls + 1, "check the uninstaller in the mise version directory")
 env.VFOX_ASK_SKIP_WINDOWS_CLEANUP = target
 assert(not pcall(plugin.PreUninstall, plugin, ctx), "a mismatched skip must also cancel mise uninstall")

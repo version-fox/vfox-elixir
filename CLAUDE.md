@@ -19,7 +19,8 @@ The user-facing documentation is in `README.md` and `docs/`; the Chinese version
 - `hooks/`: the vfox hooks. `available.lua`, `pre_install.lua`, `post_install.lua`,
   `pre_use.lua`, `env_keys.lua`, `detect.lua` (for `vfox link --detect`),
   `parse_legacy_file.lua` (matching `.exenv-version` to an installed Elixir build) and
-  `pre_uninstall.lua` (Windows cleanup and console confirmation to skip it).
+  `pre_uninstall.lua` (Windows cleanup and `--skip-installer-cleanup`). Only use the
+  console fallback when the host omits `ctx.skipInstallerCleanup`; `false` means normal cleanup.
 - `lib/`: shared Lua modules. `platform.lua` (paths, shell quoting, command output),
   `elixir_utils.lua` (version lists, URLs, build and installer commands, Erlang/OTP lookup),
   `otp.lua` (selecting a compiler for source builds when `erlc` is missing from `PATH`),

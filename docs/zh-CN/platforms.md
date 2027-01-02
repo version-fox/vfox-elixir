@@ -89,7 +89,15 @@ Windows 路径可以包含空格和圆括号，例如 `C:\tools (x86)`。插件�
 
 如果 Windows 仍然阻止清理，可以请求跳过清理脚本，直接删除 SDK 目录**及其中的卸载器**。Windows 可能留下指向已删除文件的注册表项。请勿手动删除共享注册表项。
 
-请先确认插件支持此提示。旧版可能忽略变量，直接按原流程卸载。下例两处都要填写完整的 `名称@版本`，包括 OTP 后缀。如果添加插件时用了 `--alias ex`，安装副本时用了 `--as workcopy`，两处都填 `ex@workcopy`。在 mise 下，即使工具另有别名，变量仍填 `elixir@<版本>`。
+**vfox 原生选项。** 如果 `vfox uninstall --help` 列出了 `--skip-installer-cleanup`（[vfox 1.1.2 起支持](https://github.com/version-fox/vfox/pull/1362)），请从 `vfox list elixir` 中选取一个已安装版本，填写包含 OTP 后缀的完整名称：
+
+```powershell
+vfox uninstall --skip-installer-cleanup elixir@1.16.2-elixir-otp-26
+```
+
+vfox 会显示目标目录和警告，随后直接删除目录，**不会再次要求确认**。用 `install --as workcopy` 安装的副本可以写成 `elixir@workcopy`。不接受版本别名、前缀、`latest` 或链接的版本。在这些 vfox 版本上，插件会忽略 `VFOX_ASK_SKIP_WINDOWS_CLEANUP`。不加该选项时仍会正常清理，清理失败就停止卸载。
+
+**旧版 vfox 和 mise。** 控制台确认需要 vfox-elixir 1.0.10 或更高版本。更早的插件可能忽略变量，直接按原流程卸载。下例两处都要填写完整的 `名称@版本`，包括 OTP 后缀。如果添加插件时用了 `--alias ex`，安装副本时用了 `--as workcopy`，两处都填 `ex@workcopy`。在 mise 下，即使工具另有别名，变量仍填 `elixir@<版本>`。
 
 一次只处理一个版本，在子进程中执行，让请求随命令结束而失效：
 

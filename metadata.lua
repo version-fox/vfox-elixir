@@ -32,6 +32,7 @@ PLUGIN.description =
 PLUGIN.depends = { "erlang", "vfox:version-fox/vfox-erlang" }
 
 PLUGIN.legacyFilenames = { ".exenv-version" }
+PLUGIN.canSkipInstallerCleanup = true
 
 --- !!! OPTIONAL !!!
 --[[

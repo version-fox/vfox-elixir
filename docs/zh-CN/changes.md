@@ -4,6 +4,12 @@
 
 每个版本的变化，按用户能察觉到的方式记录。
 
+## 未发布
+
+### 新增
+
+- 在 Windows 上，`vfox uninstall --skip-installer-cleanup` 可以[按完整名称删除一份 Elixir 安装](platforms.md#只为一份安装跳过清理)，跳过安装器清理。使用支持此选项的 vfox 时，插件会忽略 `VFOX_ASK_SKIP_WINDOWS_CLEANUP`。旧版 vfox 和 mise 仍保留控制台确认。
+
 ## 1.0.10 - 2027-01-01
 
 ### 修复

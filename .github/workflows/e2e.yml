@@ -126,6 +126,19 @@ jobs:
           Expand-Archive -Path $archive -DestinationPath $dir -Force
           Add-Content -Path $env:GITHUB_PATH -Value (Join-Path $dir "vfox_1.1.0_windows_x86_64")
 
+      # Pin version-fox/vfox#1362 until v1.1.2 ships. The full suite below
+      # still exercises the console fallback with the released vfox.
+      - name: Test --skip-installer-cleanup with the Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        working-directory: tests/e2e
+        run: |
+          $env:GOBIN = Join-Path $env:RUNNER_TEMP "vfox-native"
+          go install github.com/version-fox/vfox@v1.1.2-0.20270101082037-85706b91c328
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:VFOX_BIN = Join-Path $env:GOBIN "vfox.exe"
+          go test -v -timeout 20m -run '^TestE2E$/^installer_in_a_spaced_home$' .
+
       # Erlang/OTP's build needs these; wx is left out on Linux, where the
       # packages of the older releases are gone, and Erlang builds without it.
       - name: Install Erlang/OTP build dependencies (Linux)

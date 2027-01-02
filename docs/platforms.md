@@ -89,7 +89,15 @@ If cleanup fails, check the error and retry with the permissions used to install
 
 If Windows still blocks cleanup, you can ask to remove the SDK directory **including its uninstaller** without running the cleanup script. Windows may keep registry entries that point to the deleted files. Do not delete shared registry keys by hand.
 
-First check that your plugin supports this prompt. Older versions can ignore the variable and uninstall normally. Use the exact `name@version` in both places, including the OTP suffix. With `vfox add --alias ex` and `vfox install --as workcopy`, use `ex@workcopy`. Under mise the variable uses `elixir@<version>` even if the tool has a different name.
+**Native vfox option.** If `vfox uninstall --help` lists `--skip-installer-cleanup` ([vfox 1.1.2+](https://github.com/version-fox/vfox/pull/1362)), use one exact installed name from `vfox list elixir`, including the OTP suffix:
+
+```powershell
+vfox uninstall --skip-installer-cleanup elixir@1.16.2-elixir-otp-26
+```
+
+vfox warns you about the target directory and removes it **without a confirmation prompt**. An exact copy name such as `elixir@workcopy` from `install --as workcopy` works. Version aliases, prefixes, `latest` and linked versions do not. On these builds the plugin ignores `VFOX_ASK_SKIP_WINDOWS_CLEANUP`. Without the flag, cleanup runs normally and a failure still stops removal.
+
+**Older vfox and mise.** The console prompt requires vfox-elixir 1.0.10 or later. Earlier plugins can ignore the variable and uninstall normally. Use the exact `name@version` in both places, including the OTP suffix. With `vfox add --alias ex` and `vfox install --as workcopy`, use `ex@workcopy`. Under mise the variable uses `elixir@<version>` even if the tool has a different name.
 
 Run one target at a time in a child process so the request expires with the command:
 
